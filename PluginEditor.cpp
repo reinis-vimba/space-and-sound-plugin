@@ -22,7 +22,10 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
     g.setColour (juce::Colours::white);
     g.setFont (15.0f);
-    g.drawFittedText ("Hello World!", getLocalBounds(), juce::Justification::centred, 1);
+
+
+	g.drawFittedText(audioProcessor.serverResult, getLocalBounds(), juce::Justification::centred, 1);
+
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()

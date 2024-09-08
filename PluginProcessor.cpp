@@ -87,6 +87,16 @@ void SpaceAndSoundAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 {
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
+
+    juce::String result;
+    juce::URL url = "https://randomuser.me/api/";
+
+    auto stream = url.createInputStream(false);
+
+
+    result = stream->readEntireStreamAsString();
+    serverResult = result;
+
 }
 
 void SpaceAndSoundAudioProcessor::releaseResources()
