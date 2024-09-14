@@ -21,5 +21,9 @@ private:
     // access the processor object that created it.
     SpaceAndSoundAudioProcessor& audioProcessor;
 
+	juce::TabbedComponent tabbedComponent;
+
+    juce::Label serverResultLabel;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };
