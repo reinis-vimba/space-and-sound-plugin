@@ -88,15 +88,14 @@ void SpaceAndSoundAudioProcessor::prepareToPlay (double sampleRate, int samplesP
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
 
-    juce::String result;
-    juce::URL url = "https://randomuser.me/api/";
 
-    auto stream = url.createInputStream(false);
+	startTimer(1000); //Timer that will trigger every 1000 milliseconds
+}
 
-
-    result = stream->readEntireStreamAsString();
-    serverResult = result;
-
+//Function that will trigger when the timer is up
+void SpaceAndSoundAudioProcessor::timerCallback()
+{
+    fetchDataFromServer();
 }
 
 void SpaceAndSoundAudioProcessor::releaseResources()
@@ -190,4 +189,25 @@ void SpaceAndSoundAudioProcessor::setStateInformation (const void* data, int siz
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new SpaceAndSoundAudioProcessor();
+}
+
+
+void SpaceAndSoundAudioProcessor::fetchDataFromServer()
+{
+    juce::String result;
+	juce::String tempResult = " ";
+    juce::URL url = "http://localhost:3000/grid";
+
+    auto stream = url.createInputStream(false);
+
+    result = stream->readEntireStreamAsString();
+
+	juce::var resultJson = juce::JSON::parse(result);
+
+	for (const auto& item : *resultJson.getArray())
+	{
+        tempResult += item["AnchorID"].toString() + " ";
+	}
+
+	serverResult = tempResult;
 }

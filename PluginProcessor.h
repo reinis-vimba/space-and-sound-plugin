@@ -5,7 +5,7 @@
 //==============================================================================
 /**
 */
-class SpaceAndSoundAudioProcessor  : public juce::AudioProcessor
+class SpaceAndSoundAudioProcessor : public juce::AudioProcessor, public juce::Timer
 {
 public:
     //==============================================================================
@@ -14,6 +14,9 @@ public:
 
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
+
+	void timerCallback() override;
+
     void releaseResources() override;
 
    #ifndef JucePlugin_PreferredChannelConfigurations
@@ -44,6 +47,8 @@ public:
     //==============================================================================
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
+
+    void SpaceAndSoundAudioProcessor::fetchDataFromServer();
 
     juce::String serverResult;
 

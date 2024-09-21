@@ -6,7 +6,7 @@ const port = 3000;
 app.get('/grid', (req, res) => {
     const content = [
         {
-            "AnchorID": 1,
+            "AnchorID": 3,
         },
         {
         "AnchorID": 2,

@@ -32,6 +32,8 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colours::black);
     g.setFont (15.0f);
 
+
+    serverResultLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()
