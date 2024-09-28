@@ -1,10 +1,46 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <vector>
 
-//==============================================================================
-/**
-*/
+// Data structure to hold information about an anchor
+struct AnchorData
+{
+    juce::String shortID;
+    juce::String role;
+    juce::String longID;
+    juce::int32 cellSize;
+    juce::String hwVersion;
+    juce::String swVersion;
+    juce::String modelString;
+    double coordX;
+    double coordY;
+    double coordZ;
+    juce::int64 lastConnectionEstablished;
+    juce::int64 lastConnectionLost;
+    juce::int32 connectionStatus;
+};
+
+//Data structure to hold information about a tag
+struct TagData {
+    juce::String tagID;
+    juce::String alias;
+    juce::String positioningMode;
+    juce::String fixedHeight;
+    juce::String highUpdateInterval;
+    juce::String lowUpdateInterval;
+    bool useDynamicUpdate;
+    juce::String currentRate;
+    juce::int64 lastSeen;
+    juce::int32 current;
+    juce::int32 connectionStatus;
+    juce::String battery;
+    double coordX;
+    double coordY;
+    double coordZ;
+};
+
+// AudioProcessor class
 class SpaceAndSoundAudioProcessor : public juce::AudioProcessor, public juce::Timer
 {
 public:
@@ -48,11 +84,18 @@ public:
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 
-    void SpaceAndSoundAudioProcessor::fetchDataFromServer();
-
+    void fetchDataFromServer();
     juce::String serverResult;
 
+	std::vector<AnchorData> getAnchorData();
+
 private:
+
+	std::vector<AnchorData> anchors;
+	std::vector<TagData> tags;  
+
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessor)
 };
+
+

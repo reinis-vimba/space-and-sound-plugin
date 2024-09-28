@@ -33,7 +33,26 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
     g.setFont (15.0f);
 
 
-    serverResultLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
+    juce::String displayText;
+
+    for (const auto& anchor : audioProcessor.getAnchorData())
+    {
+        displayText << "ID: " << anchor.shortID << "\n"
+            << "Role: " << anchor.role << "\n"
+            << "Long ID: " << anchor.longID << "\n"
+            << "Cell Size: " << anchor.cellSize << "\n"
+            << "HW Version: " << anchor.hwVersion << "\n"
+            << "SW Version: " << anchor.swVersion << "\n"
+            << "Model: " << anchor.modelString << "\n"
+            << "Coordinates: (" << anchor.coordX << ", " << anchor.coordY << ", " << anchor.coordZ << ")\n"
+            << "Last Connection Established: " << anchor.lastConnectionEstablished << "\n"
+            << "Last Connection Lost: " << anchor.lastConnectionLost << "\n"
+            << "Connection Status: " << anchor.connectionStatus << "\n\n";
+    }
+
+	serverResultLabel.setText(displayText, juce::dontSendNotification);
+
+    //serverResultLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()

@@ -191,6 +191,11 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
     return new SpaceAndSoundAudioProcessor();
 }
 
+std::vector<AnchorData> SpaceAndSoundAudioProcessor::getAnchorData()
+{
+	return anchors;
+}
+
 
 void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 {
@@ -206,8 +211,23 @@ void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 
 	for (const auto& item : *resultJson.getArray())
 	{
-        tempResult += item["AnchorID"].toString() + " ";
-	}
+        AnchorData anchor;
 
-	serverResult = tempResult;
+        anchor.shortID = item["shortID"].toString();
+        anchor.role = item["role"].toString();
+        anchor.longID = item["longID"].toString();
+        anchor.cellSize = item["cellSize"];
+        anchor.hwVersion = item["hwVersion"].toString();
+        anchor.swVersion = item["swVersion"].toString();
+        anchor.modelString = item["modelString"].toString();
+        anchor.coordX = item["coordX"];
+        anchor.coordY = item["coordY"];
+        anchor.coordZ = item["coordZ"];
+        anchor.lastConnectionEstablished = item["lastConnectionEstablished"];
+        anchor.lastConnectionLost = item["lastConnectionLost"];
+        anchor.connectionStatus = item["connectionStatus"];
+
+		anchors.push_back(anchor);
+	}
+	//serverResult = tempResult;
 }
