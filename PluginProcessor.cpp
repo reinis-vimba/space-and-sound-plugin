@@ -196,38 +196,81 @@ std::vector<AnchorData> SpaceAndSoundAudioProcessor::getAnchorData()
 	return anchors;
 }
 
+std::vector<TagData> SpaceAndSoundAudioProcessor::getTagData()
+{
+	return tags;
+}
+
 
 void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 {
     juce::String result;
 	juce::String tempResult = " ";
-    juce::URL url = "http://localhost:3000/grid";
+    juce::URL gridUrl = "http://localhost:3000/grid";
+	juce::URL tagUrl = "http://localhost:3000/tag";
 
-    auto stream = url.createInputStream(false);
-
+    auto stream = gridUrl.createInputStream(false);
     result = stream->readEntireStreamAsString();
-
 	juce::var resultJson = juce::JSON::parse(result);
+
+
 
 	for (const auto& item : *resultJson.getArray())
 	{
         AnchorData anchor;
-
-        anchor.shortID = item["shortID"].toString();
-        anchor.role = item["role"].toString();
-        anchor.longID = item["longID"].toString();
-        anchor.cellSize = item["cellSize"];
-        anchor.hwVersion = item["hwVersion"].toString();
-        anchor.swVersion = item["swVersion"].toString();
-        anchor.modelString = item["modelString"].toString();
-        anchor.coordX = item["coordX"];
-        anchor.coordY = item["coordY"];
-        anchor.coordZ = item["coordZ"];
-        anchor.lastConnectionEstablished = item["lastConnectionEstablished"];
-        anchor.lastConnectionLost = item["lastConnectionLost"];
-        anchor.connectionStatus = item["connectionStatus"];
-
+		anchor.fromJson(item);
 		anchors.push_back(anchor);
 	}
-	//serverResult = tempResult;
+
+    stream = tagUrl.createInputStream(false);
+    result = stream->readEntireStreamAsString();
+    resultJson = juce::JSON::parse(result);
+
+	for (const auto& item : *resultJson.getArray())
+	{
+		TagData tag;
+		tag.fromJson(item);
+		tags.push_back(tag);
+	}
+}
+
+
+AnchorData AnchorData::fromJson(juce::var json)
+{
+	AnchorData anchor;
+	anchor.shortID = json["shortID"].toString();
+	anchor.role = json["role"].toString();
+	anchor.longID = json["longID"].toString();
+	anchor.cellSize = json["cellSize"];
+	anchor.hwVersion = json["hwVersion"].toString();
+	anchor.swVersion = json["swVersion"].toString();
+	anchor.modelString = json["modelString"].toString();
+	anchor.coordX = json["coordX"];
+	anchor.coordY = json["coordY"];
+	anchor.coordZ = json["coordZ"];
+	anchor.lastConnectionEstablished = json["lastConnectionEstablished"];
+	anchor.lastConnectionLost = json["lastConnectionLost"];
+	anchor.connectionStatus = json["connectionStatus"];
+	return anchor;
+}
+
+TagData TagData::fromJson(juce::var json)
+{
+	TagData tag;
+	tag.tagID = json["tagID"].toString();
+	tag.alias = json["alias"].toString();
+	tag.positioningMode = json["positioningMode"].toString();
+	tag.fixedHeight = json["fixedHeight"].toString();
+	tag.highUpdateInterval = json["highUpdateInterval"].toString();
+	tag.lowUpdateInterval = json["lowUpdateInterval"].toString();
+	tag.useDynamicUpdate = json["useDynamicUpdate"];
+	tag.currentRate = json["currentRate"].toString();
+	tag.lastSeen = json["lastSeen"];
+	tag.current = json["current"];
+	tag.connectionStatus = json["connectionStatus"];
+	tag.battery = json["battery"].toString();
+	tag.coordX = json["coordX"];
+	tag.coordY = json["coordY"];
+	tag.coordZ = json["coordZ"];
+	return tag;
 }

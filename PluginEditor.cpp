@@ -50,9 +50,24 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
             << "Connection Status: " << anchor.connectionStatus << "\n\n";
     }
 
-	serverResultLabel.setText(displayText, juce::dontSendNotification);
+	for (const auto& tag : audioProcessor.getTagData())
+	{
+        displayText << "ID: " << tag.tagID << "\n"
+            << "Alias: " << tag.alias << "\n"
+            << "Positioning Mode: " << tag.positioningMode << "\n"
+            << "Fixed Height: " << tag.fixedHeight << "\n"
+            << "High Update Interval: " << tag.highUpdateInterval << "\n"
+            << "Low Update Interval: " << tag.lowUpdateInterval << "\n"
+            << "Use Dynamic Update: " << juce::int32(tag.useDynamicUpdate) << "\n"
+			<< "Current Rate: " << tag.currentRate << "\n"
+			<< "Last Seen: " << tag.lastSeen << "\n"
+			<< "Current: " << tag.current << "\n"
+			<< "Connection Status: " << tag.connectionStatus << "\n"
+			<< "Battery: " << tag.battery << "\n"
+			<< "Coordinates: (" << tag.coordX << ", " << tag.coordY << ", " << tag.coordZ << ")\n\n";
+	}
 
-    //serverResultLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
+	serverResultLabel.setText(displayText, juce::dontSendNotification);
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()

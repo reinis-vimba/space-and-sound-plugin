@@ -19,6 +19,9 @@ struct AnchorData
     juce::int64 lastConnectionEstablished;
     juce::int64 lastConnectionLost;
     juce::int32 connectionStatus;
+
+	//Map JSON data to AnchorData object
+    AnchorData fromJson(juce::var json);
 };
 
 //Data structure to hold information about a tag
@@ -38,6 +41,9 @@ struct TagData {
     double coordX;
     double coordY;
     double coordZ;
+
+	//Map JSON data to TagData object
+	TagData fromJson(juce::var json);
 };
 
 // AudioProcessor class
@@ -88,6 +94,7 @@ public:
     juce::String serverResult;
 
 	std::vector<AnchorData> getAnchorData();
+	std::vector<TagData> getTagData();  
 
 private:
 
