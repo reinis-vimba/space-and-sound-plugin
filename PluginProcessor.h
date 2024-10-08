@@ -94,7 +94,10 @@ public:
     juce::String serverResult;
 
 	std::vector<AnchorData> getAnchorData();
+	void setAnchorData(std::vector<AnchorData> anchors);
+
 	std::vector<TagData> getTagData();  
+	void setTagData(std::vector<TagData> tags);
 
 private:
 

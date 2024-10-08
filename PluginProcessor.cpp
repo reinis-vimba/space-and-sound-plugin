@@ -196,16 +196,29 @@ std::vector<AnchorData> SpaceAndSoundAudioProcessor::getAnchorData()
 	return anchors;
 }
 
+void SpaceAndSoundAudioProcessor::setAnchorData(std::vector<AnchorData> anchors)
+{
+	this->anchors = anchors;
+}
+
 std::vector<TagData> SpaceAndSoundAudioProcessor::getTagData()
 {
 	return tags;
+}
+
+void SpaceAndSoundAudioProcessor::setTagData(std::vector<TagData> tags)
+{
+	this->tags = tags;
 }
 
 
 void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 {
     juce::String result;
-	juce::String tempResult = " ";
+
+	std::vector<AnchorData> fetchedAnchors;
+	std::vector<TagData> fetchedTags;
+
     juce::URL gridUrl = "http://localhost:3000/grid";
 	juce::URL tagUrl = "http://localhost:3000/tag";
 
@@ -219,7 +232,7 @@ void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 	{
         AnchorData anchor;
 		anchor.fromJson(item);
-		anchors.push_back(anchor);
+		fetchedAnchors.push_back(anchor);
 	}
 
     stream = tagUrl.createInputStream(false);
@@ -231,7 +244,11 @@ void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 		TagData tag;
 		tag.fromJson(item);
 		tags.push_back(tag);
+		fetchedTags.push_back(tag);
 	}
+
+	setAnchorData(fetchedAnchors);
+	setTagData(fetchedTags);
 }
 
 

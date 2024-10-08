@@ -9,14 +9,16 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
     // editor's size to whatever you need it to be.
     setSize (400, 300);
 
-    serverResultLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
+    dataLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
 
-	serverResultLabel.setColour(juce::Label::ColourIds::textColourId, juce::Colours::black);
+	dataLabel.setColour(juce::Label::ColourIds::textColourId, juce::Colours::black);
 
-	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &serverResultLabel, true);
+	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &dataLabel, true);
 
 	addAndMakeVisible(tabbedComponent);
 
+
+    startTimer(1000);
 }
 
 SpaceAndSoundAudioProcessorEditor::~SpaceAndSoundAudioProcessorEditor()
@@ -67,7 +69,7 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 			<< "Coordinates: (" << tag.coordX << ", " << tag.coordY << ", " << tag.coordZ << ")\n\n";
 	}
 
-	serverResultLabel.setText(displayText, juce::dontSendNotification);
+	dataLabel.setText(displayText, juce::dontSendNotification);
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()
@@ -76,4 +78,9 @@ void SpaceAndSoundAudioProcessorEditor::resized()
     // subcomponents in your editor..
 
     tabbedComponent.setBounds(10, 10, getWidth() - 20, getHeight() - 20);
+}
+
+void SpaceAndSoundAudioProcessorEditor::timerCallback()
+{
+	repaint();
 }
