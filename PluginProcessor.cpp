@@ -92,7 +92,7 @@ void SpaceAndSoundAudioProcessor::prepareToPlay (double sampleRate, int samplesP
 	startTimer(1000); //Timer that will trigger every 1000 milliseconds
 }
 
-//Function that will trigger when the timer is up
+
 void SpaceAndSoundAudioProcessor::timerCallback()
 {
     fetchDataFromServer();

@@ -10,15 +10,17 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
     setSize (400, 300);
 
     dataLabel.setText(audioProcessor.serverResult, juce::dontSendNotification);
-
 	dataLabel.setColour(juce::Label::ColourIds::textColourId, juce::Colours::black);
 
-	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &dataLabel, true);
+	dataViewport.setViewedComponent(&dataLabel, false);
 
+	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &dataViewport, true);
 	addAndMakeVisible(tabbedComponent);
 
 
-    startTimer(1000);
+    tabbedComponent.addTab("Segments", juce::Colours::lightgrey, nullptr, true);
+
+    startTimer(1000); //Timer that will trigger every 1000 milliseconds
 }
 
 SpaceAndSoundAudioProcessorEditor::~SpaceAndSoundAudioProcessorEditor()
@@ -69,7 +71,11 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 			<< "Coordinates: (" << tag.coordX << ", " << tag.coordY << ", " << tag.coordZ << ")\n\n";
 	}
 
+
 	dataLabel.setText(displayText, juce::dontSendNotification);
+	//Update the size of the dataLabel based on its content
+    dataLabel.setSize(dataViewport.getWidth() - dataViewport.getScrollBarThickness(), dataLabel.getFont().getHeight() * ((audioProcessor.getAnchorData().size() + 1) * 13 + (audioProcessor.getTagData().size() + 1) * 15));
+
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()

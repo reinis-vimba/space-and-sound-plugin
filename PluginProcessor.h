@@ -3,6 +3,42 @@
 #include <JuceHeader.h>
 #include <vector>
 
+//Struct to hold coordinates of a point
+struct Point {
+    float x, y;
+    Point(double x, double y) : x(x), y(y) {};
+};
+
+//Class to hold the data of a segment
+class Segment {
+public:
+    Segment(int tagId, std::vector<Point> cornerCorrdinates) : tagId(tagId), cornerCoordinates(cornerCorrdinates) {
+        setTagInside(false);
+    };
+
+    int getIndex() const { return index; }
+    void setIndex(int idx) { index = idx; }
+
+    int getTagId() const { return tagId; }
+    void setTagId(int id) { tagId = id; }
+
+    bool getIsTagInside() const { return isTagInside; }
+    void setTagInside(bool inside) { isTagInside = inside; }
+
+    bool getIsMainSegment() const { return isMainSegment; }
+    void setMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
+
+    std::vector<Point>& getCornerCoordinates() { return cornerCoordinates; }
+    void setCornerCoordinates(const std::vector<Point>& coordinates) { cornerCoordinates = coordinates; }
+
+private:
+    int index;
+    int tagId;
+    bool isTagInside;
+    bool isMainSegment;
+    std::vector<Point> cornerCoordinates;
+};
+
 // Data structure to hold information about an anchor
 struct AnchorData
 {
@@ -57,6 +93,7 @@ public:
     //==============================================================================
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
 
+    //Function that will trigger when the timer is up
 	void timerCallback() override;
 
     void releaseResources() override;

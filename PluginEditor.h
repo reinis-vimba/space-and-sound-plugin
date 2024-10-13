@@ -3,6 +3,7 @@
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
 
+
 //==============================================================================
 /**
 */
@@ -16,6 +17,7 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
 
+    //Function that will trigger when the timer is up
 	void timerCallback() override;
 
 private:
@@ -25,7 +27,12 @@ private:
 
 	juce::TabbedComponent tabbedComponent;
 
+	juce::Viewport dataViewport;    
+
     juce::Label dataLabel;
+
+    juce::Component segmentTabComponent;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };
+
