@@ -26,7 +26,7 @@ public:
     void setTagInside(bool inside) { isTagInside = inside; }
 
     bool getIsMainSegment() const { return isMainSegment; }
-    void setMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
+    void setIsMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
 
     std::vector<Point>& getCornerCoordinates() { return cornerCoordinates; }
     void setCornerCoordinates(const std::vector<Point>& coordinates) { cornerCoordinates = coordinates; }

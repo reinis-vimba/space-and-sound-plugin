@@ -17,8 +17,8 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &dataViewport, true);
 	addAndMakeVisible(tabbedComponent);
 
-
-    tabbedComponent.addTab("Segments", juce::Colours::lightgrey, nullptr, true);
+	segmentTabComponent.addAndMakeVisible(segmentManager.tagComboBox);
+    tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
     startTimer(1000); //Timer that will trigger every 1000 milliseconds
 }
@@ -76,6 +76,32 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 	//Update the size of the dataLabel based on its content
     dataLabel.setSize(dataViewport.getWidth() - dataViewport.getScrollBarThickness(), dataLabel.getFont().getHeight() * ((audioProcessor.getAnchorData().size() + 1) * 13 + (audioProcessor.getTagData().size() + 1) * 15));
 
+    auto selectedTag = segmentManager.tagComboBox.getSelectedId();
+
+    segmentManager.tagComboBox.clear();
+    segmentManager.getTags().clear();
+
+    std::vector<TagData> tags = audioProcessor.getTagData();
+
+    if (tags.size() > 0) {
+        for (int i = 1; i <= tags.size(); i++) {
+            segmentManager.tagComboBox.addItem(juce::String("Tag ") + juce::String(i), i);
+            segmentManager.getTags().push_back(Point(tags[i - 1].coordX, tags[i - 1].coordY));
+
+            if (segmentManager.getSegments().size() < tags.size())
+            {
+
+                segmentManager.getMainSegment().setIsMainSegment(i);
+                segmentManager.getMainSegment().setTagId(i);
+
+				segmentManager.addSegment(segmentManager.getMainSegment());
+            }
+        }
+    }
+
+
+    segmentManager.tagComboBox.setSelectedId(selectedTag, juce::dontSendNotification);
+
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()
@@ -84,6 +110,7 @@ void SpaceAndSoundAudioProcessorEditor::resized()
     // subcomponents in your editor..
 
     tabbedComponent.setBounds(10, 10, getWidth() - 20, getHeight() - 20);
+	segmentManager.tagComboBox.setBounds(200, 10, getWidth() - 250, 20);
 }
 
 void SpaceAndSoundAudioProcessorEditor::timerCallback()
