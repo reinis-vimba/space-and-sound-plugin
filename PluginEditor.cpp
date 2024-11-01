@@ -18,6 +18,8 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 	addAndMakeVisible(tabbedComponent);
 
 	segmentTabComponent.addAndMakeVisible(segmentManager.tagComboBox);
+	segmentTabComponent.addAndMakeVisible(segmentManager.grid2);
+
     tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
     startTimer(1000); //Timer that will trigger every 1000 milliseconds
@@ -76,25 +78,45 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 	//Update the size of the dataLabel based on its content
     dataLabel.setSize(dataViewport.getWidth() - dataViewport.getScrollBarThickness(), dataLabel.getFont().getHeight() * ((audioProcessor.getAnchorData().size() + 1) * 13 + (audioProcessor.getTagData().size() + 1) * 15));
 
+    std::vector<AnchorData> anchors = audioProcessor.getAnchorData();
+
+    if (segmentManager.mainSegment.getCornerCoordinates().size() == 0) {
+        if (anchors.size() > 0) {
+            for (int i = 0; i < anchors.size(); i++) {
+                if (anchors[i].connectionStatus == 3) {
+                    segmentManager.mainSegment.getCornerCoordinates().push_back(Point(anchors[i].coordX, anchors[i].coordY));
+                }
+            }
+            segmentManager.mainSegment.sortListClockwise();
+            segmentManager.mainSegment.getCornerCoordinates().push_back(segmentManager.mainSegment.getCornerCoordinates()[0]);
+            segmentManager.mainSegment.setIsMainSegment(true);
+        }
+    }
+
     auto selectedTag = segmentManager.tagComboBox.getSelectedId();
 
     segmentManager.tagComboBox.clear();
-    segmentManager.getTags().clear();
+    //segmentManager.tags.clear();
+    segmentManager.clearTags();
 
     std::vector<TagData> tags = audioProcessor.getTagData();
 
     if (tags.size() > 0) {
         for (int i = 1; i <= tags.size(); i++) {
             segmentManager.tagComboBox.addItem(juce::String("Tag ") + juce::String(i), i);
-            segmentManager.getTags().push_back(Point(tags[i - 1].coordX, tags[i - 1].coordY));
+            segmentManager.addTag(Point(tags[i - 1].coordX, tags[i - 1].coordY));
 
             if (segmentManager.getSegments().size() < tags.size())
             {
 
-                segmentManager.getMainSegment().setIsMainSegment(i);
-                segmentManager.getMainSegment().setTagId(i);
+				//segmentManager.addSegment(segmentManager.getMainSegment());
+				//segmentManager.segments.push_back(segmentManager.mainSegment);
 
-				segmentManager.addSegment(segmentManager.getMainSegment());
+                segmentManager.mainSegment.setIsMainSegment(i);
+                segmentManager.mainSegment.setTagId(i);
+
+                //segmentManager.segments.push_back(segmentManager.mainSegment);
+				segmentManager.addSegment(segmentManager.mainSegment);
             }
         }
     }
@@ -110,6 +132,9 @@ void SpaceAndSoundAudioProcessorEditor::resized()
     // subcomponents in your editor..
 
     tabbedComponent.setBounds(10, 10, getWidth() - 20, getHeight() - 20);
+
+    segmentManager.grid2.setBounds(0, 0, tabbedComponent.getWidth() / 2, tabbedComponent.getHeight() / 2);
+
 	segmentManager.tagComboBox.setBounds(200, 10, getWidth() - 250, 20);
 }
 

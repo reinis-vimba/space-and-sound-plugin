@@ -3,42 +3,6 @@
 #include <JuceHeader.h>
 #include <vector>
 
-//Struct to hold coordinates of a point
-struct Point {
-    float x, y;
-    Point(double x, double y) : x(x), y(y) {};
-};
-
-//Class to hold the data of a segment
-class Segment {
-public:
-    Segment(int tagId, std::vector<Point> cornerCorrdinates) : tagId(tagId), cornerCoordinates(cornerCorrdinates) {
-        setTagInside(false);
-    };
-
-    int getIndex() const { return index; }
-    void setIndex(int idx) { index = idx; }
-
-    int getTagId() const { return tagId; }
-    void setTagId(int id) { tagId = id; }
-
-    bool getIsTagInside() const { return isTagInside; }
-    void setTagInside(bool inside) { isTagInside = inside; }
-
-    bool getIsMainSegment() const { return isMainSegment; }
-    void setIsMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
-
-    std::vector<Point>& getCornerCoordinates() { return cornerCoordinates; }
-    void setCornerCoordinates(const std::vector<Point>& coordinates) { cornerCoordinates = coordinates; }
-
-private:
-    int index;
-    int tagId;
-    bool isTagInside;
-    bool isMainSegment;
-    std::vector<Point> cornerCoordinates;
-};
-
 // Data structure to hold information about an anchor
 struct AnchorData
 {
@@ -56,8 +20,8 @@ struct AnchorData
     juce::int64 lastConnectionLost;
     juce::int32 connectionStatus;
 
-	//Map JSON data to AnchorData object
-    AnchorData fromJson(juce::var json);
+    //Map JSON data to AnchorData object
+    static AnchorData fromJson(juce::var json);
 };
 
 //Data structure to hold information about a tag
@@ -78,8 +42,94 @@ struct TagData {
     double coordY;
     double coordZ;
 
-	//Map JSON data to TagData object
-	TagData fromJson(juce::var json);
+    //Map JSON data to TagData object
+    static TagData fromJson(juce::var json);
+};
+
+//Class to manage the Tag and Anchor server
+class ServerManager
+{
+public:
+    ServerManager();
+    ~ServerManager();
+
+    // Method to fetch anchor data from a given URL
+    std::vector<AnchorData> fetchAnchorData(const juce::String& url);
+    // Method to fetch tag data from a given URL
+    std::vector<TagData> fetchTagData(const juce::String& url);
+
+private:
+    juce::String getResultText(const juce::URL& url);
+    std::chrono::steady_clock::time_point lastAlertTime; //Timestamp of the last alert
+};
+
+
+
+//Struct to hold coordinates of a point
+struct Point {
+    float x, y;
+    Point(double x, double y) : x(x), y(y) {};
+};
+
+//Class to hold the data of a segment
+class Segment {
+public:
+    Segment(int tagId, std::vector<Point> cornerCorrdinates) : tagId(tagId), cornerCoordinates(cornerCorrdinates) {
+        setTagInside(false);
+    };
+
+    std::vector<Point> sortListClockwise() {
+        //Find the center point of the polygon        
+        Point centroid = findCenterPoint(cornerCoordinates);
+
+        //Sort the cornerCoordinates based on the angle with the reference points
+        std::sort(cornerCoordinates.begin(), cornerCoordinates.end(), [&](const Point& a, const Point& b) {
+            return angleWithReference(a, centroid) < angleWithReference(b, centroid);
+            });
+
+        return cornerCoordinates;
+    }
+
+    //Find the center point of the polygon
+    Point findCenterPoint(std::vector<Point>& points) {
+        double totalX = 0;
+        double totalY = 0;
+        for (const Point& point : points) {
+            totalX += point.x;
+            totalY += point.y;
+        }
+        Point centroidPoint = Point(totalX / points.size(), totalY / points.size());
+        return centroidPoint;
+    }
+
+    //Find the angle with the reference point
+    double angleWithReference(const Point& point, const Point& referencePoint) {
+        double dx = point.x - referencePoint.x;
+        double dy = point.y - referencePoint.y;
+        return atan2(dy, dx);
+    }
+
+    int getIndex() const { return index; }
+    void setIndex(int idx) { index = idx; }
+
+    int getTagId() const { return tagId; }
+    void setTagId(int id) { tagId = id; }
+
+    bool getIsTagInside() const { return isTagInside; }
+    void setTagInside(bool inside) { isTagInside = inside; }
+
+    bool getIsMainSegment() const { return isMainSegment; }
+    void setIsMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
+
+    std::vector<Point>& getCornerCoordinates() { return cornerCoordinates; }
+    void setCornerCoordinates(const std::vector<Point>& coordinates) { cornerCoordinates = coordinates; }
+
+private:
+    int index = 0;
+    int tagId;
+    bool isTagInside;
+    bool isMainSegment = false;
+    std::vector<Point> cornerCoordinates;
 };
 
 // AudioProcessor class
@@ -135,6 +185,8 @@ public:
 
 	std::vector<TagData> getTagData();  
 	void setTagData(std::vector<TagData> tags);
+
+    ServerManager serverManager;
 
 private:
 

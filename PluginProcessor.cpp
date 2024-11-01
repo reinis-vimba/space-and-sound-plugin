@@ -1,5 +1,68 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include <thread>
+
+
+ServerManager::ServerManager() {}
+
+ServerManager::~ServerManager() {}
+
+// Method to fetch anchor data from a given URL
+std::vector<AnchorData> ServerManager::fetchAnchorData(const juce::String& url)
+{
+    std::vector<AnchorData> anchorDataList;
+    juce::URL anchorUrl(url);
+    juce::String result = getResultText(anchorUrl);
+
+    if (result.isNotEmpty())
+    {
+        juce::var json = juce::JSON::parse(result);
+        if (json.isArray())
+        {
+            for (const auto& item : *json.getArray())
+            {
+                anchorDataList.push_back(AnchorData::fromJson(item));
+            }
+        }
+    }
+
+    return anchorDataList;
+}
+
+// Method to fetch tag data from a given URL
+std::vector<TagData> ServerManager::fetchTagData(const juce::String& url)
+{
+    std::vector<TagData> tagDataList;
+    juce::URL tagUrl(url);
+    juce::String result = getResultText(tagUrl);
+
+    if (result.isNotEmpty())
+    {
+        juce::var json = juce::JSON::parse(result);
+        if (json.isArray())
+        {
+            for (const auto& item : *json.getArray())
+            {
+                tagDataList.push_back(TagData::fromJson(item));
+            }
+        }
+    }
+
+    return tagDataList;
+}
+
+// Helper method to get result text from a URL
+juce::String ServerManager::getResultText(const juce::URL& url)
+{
+    juce::String result;
+    auto stream = url.createInputStream(false);
+    if (stream != nullptr)
+    {
+        result = stream->readEntireStreamAsString();
+    }
+    return result;
+}
+
 
 //==============================================================================
 SpaceAndSoundAudioProcessor::SpaceAndSoundAudioProcessor()
@@ -193,62 +256,88 @@ juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 
 std::vector<AnchorData> SpaceAndSoundAudioProcessor::getAnchorData()
 {
-	return anchors;
+    std::vector<AnchorData> returnAnchorData;
+
+    for (int i = 0; i < anchors.size(); i++) {
+        if (anchors[i].connectionStatus == 3) {
+            returnAnchorData.push_back(anchors[i]);
+        }
+    }
+
+    return returnAnchorData;
 }
 
-void SpaceAndSoundAudioProcessor::setAnchorData(std::vector<AnchorData> anchors)
+void SpaceAndSoundAudioProcessor::setAnchorData(std::vector<AnchorData> neweAnchors)
 {
-	this->anchors = anchors;
+	this->anchors = neweAnchors;
 }
 
 std::vector<TagData> SpaceAndSoundAudioProcessor::getTagData()
 {
-	return tags;
+    std::vector<TagData> returnTagData;
+
+    for (int i = 0; i < tags.size(); i++) {
+        if (tags[i].connectionStatus != 0) {
+            returnTagData.push_back(tags[i]);
+        }
+    }
+    return returnTagData;
 }
 
-void SpaceAndSoundAudioProcessor::setTagData(std::vector<TagData> tags)
+void SpaceAndSoundAudioProcessor::setTagData(std::vector<TagData> newTags)
 {
-	this->tags = tags;
+	this->tags = newTags;
 }
 
+
+std::chrono::steady_clock::time_point lastAlertTime = std::chrono::steady_clock::now();
 
 void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 {
-    juce::String result;
 
-	std::vector<AnchorData> fetchedAnchors;
-	std::vector<TagData> fetchedTags;
+    std::thread([this]()
+    {
+            juce::String gridUrl = "http://localhost:3000/grid";
+            juce::String tagUrl = "http://localhost:3000/tag";
 
-    juce::URL gridUrl = "http://localhost:3000/grid";
-	juce::URL tagUrl = "http://localhost:3000/tag";
+            // Fetch anchor data using ServerManager
+            auto fetchedAnchorData = serverManager.fetchAnchorData(gridUrl);
+            auto currentTime = std::chrono::steady_clock::now();
 
-    auto stream = gridUrl.createInputStream(false);
-    result = stream->readEntireStreamAsString();
-	juce::var resultJson = juce::JSON::parse(result);
+            if (fetchedAnchorData.empty() &&
+                std::chrono::duration_cast<std::chrono::seconds>(currentTime - lastAlertTime).count() >= 10)
+            {
+                lastAlertTime = currentTime;
 
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::WarningIcon,
+                    "Fetch Failed",
+                    "Failed to fetch anchor data.",
+                    "OK"
+                );
+            }
 
+            // Fetch tag data using ServerManager
+            auto fetchedTagData = serverManager.fetchTagData(tagUrl);
+            currentTime = std::chrono::steady_clock::now();
 
-	for (const auto& item : *resultJson.getArray())
-	{
-        AnchorData anchor;
-		anchor.fromJson(item);
-		fetchedAnchors.push_back(anchor);
-	}
+            if (fetchedTagData.empty() &&
+                std::chrono::duration_cast<std::chrono::seconds>(currentTime - lastAlertTime).count() >= 10)
+            {
+                lastAlertTime = currentTime;
 
-    stream = tagUrl.createInputStream(false);
-    result = stream->readEntireStreamAsString();
-    resultJson = juce::JSON::parse(result);
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::WarningIcon,
+                    "Fetch Failed",
+                    "Failed to fetch tag data.",
+                    "OK"
+                );
+            }
 
-	for (const auto& item : *resultJson.getArray())
-	{
-		TagData tag;
-		tag.fromJson(item);
-		tags.push_back(tag);
-		fetchedTags.push_back(tag);
-	}
+            setAnchorData(fetchedAnchorData);
+            setTagData(fetchedTagData);
 
-	setAnchorData(fetchedAnchors);
-	setTagData(fetchedTags);
+    }).detach();
 }
 
 
