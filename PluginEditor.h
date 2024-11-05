@@ -4,6 +4,38 @@
 #include "PluginProcessor.h"
 #include <set>
 
+class CustomDocumentWindow : public juce::DocumentWindow
+{
+public:
+    CustomDocumentWindow(const juce::String& name, std::function<void(int, int)> onCloseCallback, std::function<void()> onWindowClosed)
+        : juce::DocumentWindow(name, juce::Colours::lightgrey, juce::DocumentWindow::allButtons),
+        //customComponent(onCloseCallback),
+        onWindowClosed(onWindowClosed)
+    {
+        setUsingNativeTitleBar(true);
+        setResizable(true, true);
+        //setContentNonOwned(&customComponent, true);
+        centreWithSize(getWidth(), getHeight());
+        setVisible(true);
+    }
+
+    void setValues(int outputChannel, int midiNote)
+    {
+        //customComponent.setValues(outputChannel, midiNote);
+    }
+
+    void closeButtonPressed() override
+    {
+        setVisible(false);
+        onWindowClosed();
+    }
+
+private:
+    //CustomComponent customComponent;
+    std::function<void()> onWindowClosed;
+};
+
+
 //Class to manage segments
 class SegmentManager {
 public:
@@ -39,8 +71,8 @@ public:
             {
 
                 g.setColour(juce::Colours::red);
-                float pointX = juce::jmap((segmentManager.tags[selectedTagId - 1].x), 0.0f, getMaxX(), static_cast<float>(segmentManager.grid2.getX()), static_cast<float>(segmentManager.grid2.getWidth()));
-                float pointY = juce::jmap((segmentManager.tags[selectedTagId - 1].y), getMaxY(), 0.0f, static_cast<float>(segmentManager.grid2.getY()), static_cast<float>(segmentManager.grid2.getHeight()));
+                float pointX = juce::jmap((segmentManager.tags[selectedTagId - 1].x), 0.0f, getMaxX(), static_cast<float>(segmentManager.grid.getX()), static_cast<float>(segmentManager.grid.getWidth()));
+                float pointY = juce::jmap((segmentManager.tags[selectedTagId - 1].y), getMaxY(), 0.0f, static_cast<float>(segmentManager.grid.getY()), static_cast<float>(segmentManager.grid.getHeight()));
 
                 g.fillEllipse(pointX - 10 / 2, pointY - 10 / 2, 10, 10);
             }
@@ -55,8 +87,8 @@ public:
                 for (int j = 0; j < pointer.size(); j++) {
                     for (int i = 0; i < pointer[j].getCornerCoordinates().size(); i++)
                     {
-                        float pointXmodel = juce::jmap((pointer[j].getCornerCoordinates()[i].x), 0.0f, getMaxX(), static_cast<float>(segmentManager.grid2.getX()), static_cast<float>(segmentManager.grid2.getWidth()));
-                        float pointYmodel = juce::jmap((pointer[j].getCornerCoordinates()[i].y), getMaxY(), 0.0f, static_cast<float>(segmentManager.grid2.getY()), static_cast<float>(segmentManager.grid2.getHeight()));
+                        float pointXmodel = juce::jmap((pointer[j].getCornerCoordinates()[i].x), 0.0f, getMaxX(), static_cast<float>(segmentManager.grid.getX()), static_cast<float>(segmentManager.grid.getWidth()));
+                        float pointYmodel = juce::jmap((pointer[j].getCornerCoordinates()[i].y), getMaxY(), 0.0f, static_cast<float>(segmentManager.grid.getY()), static_cast<float>(segmentManager.grid.getHeight()));
 
                         g.fillEllipse(pointXmodel - 10 / 2, pointYmodel - 10 / 2, 10, 10);
                         if (i != 0)
@@ -118,7 +150,7 @@ public:
 	void clearTags() { tags.clear(); }
     void addTag(Point newTag) { tags.push_back(newTag); }
 
-    Grid grid2{*this};
+    Grid grid{*this};
 
 	juce::ComboBox tagComboBox;
 
@@ -147,6 +179,9 @@ public:
     //Function that will trigger when the timer is up
 	void timerCallback() override;
 
+    //Function to open a window to add a new segment
+    void openNewSegmentWindow();
+
 private:
     // This reference is provided as a quick way for your editor to
     // access the processor object that created it.
@@ -161,6 +196,10 @@ private:
     juce::Component segmentTabComponent;
 
 	SegmentManager segmentManager;
+
+    juce::TextButton addSegmentButton;
+
+    std::unique_ptr<CustomDocumentWindow> window;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };

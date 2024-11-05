@@ -1,6 +1,9 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+
+
+
 //==============================================================================
 SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor& p)
 	: AudioProcessorEditor(&p), audioProcessor(p), tabbedComponent(juce::TabbedButtonBar::TabsAtTop)
@@ -18,7 +21,12 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 	addAndMakeVisible(tabbedComponent);
 
 	segmentTabComponent.addAndMakeVisible(segmentManager.tagComboBox);
-	segmentTabComponent.addAndMakeVisible(segmentManager.grid2);
+	segmentTabComponent.addAndMakeVisible(segmentManager.grid);
+
+    segmentTabComponent.addAndMakeVisible(addSegmentButton);
+	addSegmentButton.setButtonText("Add Segment");
+
+    addSegmentButton.onClick = [this] { openNewSegmentWindow(); };
 
     tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
@@ -133,12 +141,36 @@ void SpaceAndSoundAudioProcessorEditor::resized()
 
     tabbedComponent.setBounds(10, 10, getWidth() - 20, getHeight() - 20);
 
-    segmentManager.grid2.setBounds(0, 0, tabbedComponent.getWidth() / 2, tabbedComponent.getHeight() / 2);
+    segmentManager.grid.setBounds(0, 0, tabbedComponent.getWidth() / 2, tabbedComponent.getHeight() / 2);
 
 	segmentManager.tagComboBox.setBounds(200, 10, getWidth() - 250, 20);
+
+    addSegmentButton.setBounds(200, 40, getWidth() - 250, 20);
 }
 
 void SpaceAndSoundAudioProcessorEditor::timerCallback()
 {
 	repaint();
+}
+
+void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
+
+    if (segmentManager.tagComboBox.getSelectedId() == 0)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "No Tag Selected", "Please select a tag before adding a segment.");
+        return;
+    }
+
+    window.reset(new CustomDocumentWindow("New Segment",
+        [this](int newOutputChannel, int newMidiNote) {
+        },
+        [this]() {
+            window.reset();
+        }));
+
+
+    window->setUsingNativeTitleBar(true);
+    window->centreWithSize(400, 300);
+    window->setVisible(true);
 }
