@@ -19,10 +19,10 @@ public:
         setVisible(true);
     }
 
-    void setValues(int outputChannel, int midiNote)
-    {
-        //customComponent.setValues(outputChannel, midiNote);
-    }
+    //void setValues(int outputChannel, int midiNote)
+    //{
+    //    //customComponent.setValues(outputChannel, midiNote);
+    //}
 
     void closeButtonPressed() override
     {
@@ -202,5 +202,58 @@ private:
     std::unique_ptr<CustomDocumentWindow> window;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
+};
+
+class SegmentEditorComponent : public juce::Component, public juce::ListBoxModel
+{
+public:
+    SegmentEditorComponent(bool isMainSegment, SpaceAndSoundAudioProcessorEditor& editor);
+
+    using CoordinatesCallback = std::function<void(std::vector<Point>, int, int)>;
+
+    void setCoordinatesCallback(CoordinatesCallback callback);
+
+    void resized() override;
+
+    int getNumRows() override;
+
+    void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
+
+private:
+    SpaceAndSoundAudioProcessorEditor& editor;
+
+    void addSegment();
+
+    void addPoint();
+
+    void deletePoint(int index);
+
+    CoordinatesCallback coordinatesCallback;
+
+    juce::TextButton addButton;
+
+    juce::TextButton newPoint;
+
+    juce::Label xCoordinateLabel;
+
+    juce::TextEditor xCoordinateInput;
+
+    juce::Label yCoordinateLabel;
+
+    juce::TextEditor yCoordinateInput;
+
+    juce::Label channelNumberLabel;
+
+    juce::TextEditor channelNumberInput;
+
+    juce::Label midiNoteLabel;
+
+    juce::TextEditor midiNoteInput;
+
+    juce::ListBox addedPointsListBox;
+
+    std::vector<Point> shapeVector;
+
+    bool isMainSegment;
 };
 

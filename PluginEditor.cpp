@@ -162,6 +162,9 @@ void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
         return;
     }
 
+    auto* newSegmentComponent = new SegmentEditorComponent(false, *this);
+
+
     window.reset(new CustomDocumentWindow("New Segment",
         [this](int newOutputChannel, int newMidiNote) {
         },
@@ -169,8 +172,136 @@ void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
             window.reset();
         }));
 
+    newSegmentComponent->setCoordinatesCallback([this](std::vector<Point> vector, int channelNumber, int midiNote) {
+        // Create a new segment and initialize it
+        auto segment = Segment(segmentManager.tagComboBox.getSelectedId(), vector);
+
+        // Sort and close the polygon for the new segment
+        segment.sortListClockwise();
+        if (!segment.getCornerCoordinates().empty())
+        {
+            segment.getCornerCoordinates().push_back(segment.getCornerCoordinates()[0]);
+        }
+
+        // Add the new segment to the model
+        //segmentManager.getSegments().push_back(segment);
+        segmentManager.addSegment(segment);
+
+        // Close the window and refresh the UI
+        window->setVisible(false);
+        repaint();
+        resized();
+        });
+
 
     window->setUsingNativeTitleBar(true);
+	window->setContentOwned(newSegmentComponent, true);
     window->centreWithSize(400, 300);
     window->setVisible(true);
+}
+
+//==============================================================================
+
+SegmentEditorComponent::SegmentEditorComponent(bool isMainSegment, SpaceAndSoundAudioProcessorEditor& editor)
+    : isMainSegment(isMainSegment), editor(editor)
+{
+    setSize(400, 400);
+    addButton.setButtonText("Add shape");
+    newPoint.setButtonText("Add Point");
+
+    addAndMakeVisible(addButton);
+	addAndMakeVisible(newPoint);
+    addAndMakeVisible(xCoordinateInput);
+    addAndMakeVisible(yCoordinateInput);
+    addAndMakeVisible(channelNumberInput);
+    addAndMakeVisible(midiNoteInput);
+    addAndMakeVisible(addedPointsListBox);
+    addAndMakeVisible(xCoordinateLabel);
+    addAndMakeVisible(yCoordinateLabel);
+    addAndMakeVisible(channelNumberLabel);
+    addAndMakeVisible(midiNoteLabel);
+
+    xCoordinateLabel.setText("X Coordinate:", juce::dontSendNotification);
+    xCoordinateLabel.setColour(juce::Label::textColourId, juce::Colours::black);
+    yCoordinateLabel.setText("Y Coordinate:", juce::dontSendNotification);
+    yCoordinateLabel.setColour(juce::Label::textColourId, juce::Colours::black);
+    channelNumberLabel.setText("Channel value (1-16):", juce::dontSendNotification);
+    channelNumberLabel.setColour(juce::Label::textColourId, juce::Colours::black);
+    midiNoteLabel.setText("MIDI Note (0-127):", juce::dontSendNotification);
+    midiNoteLabel.setColour(juce::Label::textColourId, juce::Colours::black);
+
+    addButton.onClick = [this] { addSegment(); };
+    newPoint.onClick = [this] { addPoint(); };
+
+    addedPointsListBox.setModel(this);
+}
+
+void SegmentEditorComponent::resized()
+{
+        xCoordinateLabel.setBounds(10, 10, 120, 20);
+        xCoordinateInput.setBounds(10, 30, 120, 20);
+        yCoordinateLabel.setBounds(10, 50, 120, 20);
+        yCoordinateInput.setBounds(10, 70, 120, 20);
+        newPoint.setBounds(10, 100, 120, 30);
+        channelNumberLabel.setBounds(10, 130, 120, 20);
+        channelNumberInput.setBounds(10, 150, 120, 20);
+        midiNoteLabel.setBounds(10, 170, 120, 20);
+        midiNoteInput.setBounds(10, 190, 120, 20);
+        addButton.setBounds(10, 220, 120, 30);
+
+    addedPointsListBox.setBounds(140, 10, getWidth() - 150, getHeight() - 20);
+}
+
+int SegmentEditorComponent::getNumRows()
+{
+    return shapeVector.size();
+}
+
+void SegmentEditorComponent::setCoordinatesCallback(CoordinatesCallback callback)
+{
+    coordinatesCallback = callback;
+}
+
+
+void SegmentEditorComponent::paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected)
+{
+    if (rowIsSelected)
+    {
+        g.fillAll(juce::Colours::lightblue);
+    }
+
+    if (rowNumber < shapeVector.size())
+    {
+        g.setColour(juce::Colours::white);
+        g.drawText("Point (" + juce::String(shapeVector[rowNumber].x) + ", " + juce::String(shapeVector[rowNumber].y) + ")",
+            0, 0, width - 50, height, juce::Justification::centredLeft);
+    }
+}
+
+void SegmentEditorComponent::addSegment()
+{
+    if (coordinatesCallback)
+    {
+        coordinatesCallback(shapeVector, channelNumberInput.getText().getIntValue(), midiNoteInput.getText().getIntValue());
+    }
+}
+
+void SegmentEditorComponent::addPoint()
+{
+
+    float x = xCoordinateInput.getText().getFloatValue();
+    float y = yCoordinateInput.getText().getFloatValue();
+    Point point = Point(x, y);
+
+    shapeVector.push_back(point);
+    addedPointsListBox.updateContent();
+}
+
+void SegmentEditorComponent::deletePoint(int index)
+{
+    if (index >= 0 && index < shapeVector.size())
+    {
+        shapeVector.erase(shapeVector.begin() + index);
+        addedPointsListBox.updateContent();
+    }
 }
