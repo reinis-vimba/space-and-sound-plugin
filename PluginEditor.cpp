@@ -84,7 +84,8 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
 	dataLabel.setText(displayText, juce::dontSendNotification);
 	//Update the size of the dataLabel based on its content
-    dataLabel.setSize(dataViewport.getWidth() - dataViewport.getScrollBarThickness(), dataLabel.getFont().getHeight() * ((audioProcessor.getAnchorData().size() + 1) * 13 + (audioProcessor.getTagData().size() + 1) * 15));
+    dataLabel.setSize(dataViewport.getWidth() - dataViewport.getScrollBarThickness(),
+        dataLabel.getFont().getHeight() * ((audioProcessor.getAnchorData().size()) * 13 + (audioProcessor.getTagData().size()) * 15));
 
     std::vector<AnchorData> anchors = audioProcessor.getAnchorData();
 
@@ -173,6 +174,7 @@ void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
         }));
 
     newSegmentComponent->setCoordinatesCallback([this](std::vector<Point> vector, int channelNumber, int midiNote) {
+
         // Create a new segment and initialize it
         auto segment = Segment(segmentManager.tagComboBox.getSelectedId(), vector);
 
@@ -305,3 +307,30 @@ void SegmentEditorComponent::deletePoint(int index)
         addedPointsListBox.updateContent();
     }
 }
+
+juce::Component* SegmentEditorComponent::refreshComponentForRow(int rowNumber, bool isRowSelected, juce::Component* existingComponentToUpdate)
+{
+    if (existingComponentToUpdate == nullptr)
+    {
+        auto* rowComponent = new juce::Component();
+
+        auto deleteButton = std::make_unique<juce::TextButton>("Delete");
+        deleteButton->setComponentID("deleteButton");
+        deleteButton->onClick = [this, rowNumber] { deletePoint(rowNumber); };
+
+        deleteButton->setBounds(100, 0, 50, 20);
+        rowComponent->addAndMakeVisible(deleteButton.get());
+        rowComponent->addChildComponent(deleteButton.release());
+
+        return rowComponent;
+    }
+    else
+    {
+        if (auto* deleteButton = dynamic_cast<juce::TextButton*>(existingComponentToUpdate->findChildWithID("deleteButton")))
+        {
+            deleteButton->onClick = [this, rowNumber] { deletePoint(rowNumber); };
+        }
+
+        return existingComponentToUpdate;
+    }
+};
