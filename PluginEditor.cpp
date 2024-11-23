@@ -25,8 +25,11 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 
     segmentTabComponent.addAndMakeVisible(addSegmentButton);
 	addSegmentButton.setButtonText("Add Segment");
-
     addSegmentButton.onClick = [this] { openNewSegmentWindow(); };
+
+	segmentTabComponent.addAndMakeVisible(segmentListBox);
+    segmentListBox.setModel(this);
+
 
     tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
@@ -147,6 +150,10 @@ void SpaceAndSoundAudioProcessorEditor::resized()
 	segmentManager.tagComboBox.setBounds(200, 10, getWidth() - 250, 20);
 
     addSegmentButton.setBounds(200, 40, getWidth() - 250, 20);
+
+    int tagSegmentSize = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
+
+    segmentListBox.setBounds(0, 150, tabbedComponent.getWidth(), tagSegmentSize * 30); // Each segment has a height of 30
 }
 
 void SpaceAndSoundAudioProcessorEditor::timerCallback()
@@ -200,6 +207,74 @@ void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
 	window->setContentOwned(newSegmentComponent, true);
     window->centreWithSize(400, 300);
     window->setVisible(true);
+}
+
+
+void SpaceAndSoundAudioProcessorEditor::paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected)
+{
+    if (rowIsSelected) {
+        g.fillAll(juce::Colours::lightblue);
+    }
+
+    auto segments = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId());
+    if (rowNumber < segments.size()) {
+        g.setColour(juce::Colours::white);
+    }
+}
+
+int SpaceAndSoundAudioProcessorEditor::getNumRows()
+{
+    return segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
+}
+
+juce::Component* SpaceAndSoundAudioProcessorEditor::refreshComponentForRow(int rowNumber, bool isRowSelected, juce::Component* existingComponentToUpdate)
+{
+    auto selectedTag = segmentManager.tagComboBox.getSelectedId();
+    auto tagSegments = segmentManager.GetTagSegments(selectedTag);
+
+    if (rowNumber < 0 || rowNumber >= tagSegments.size())
+        return nullptr;
+
+    if (existingComponentToUpdate == nullptr)
+    {
+        auto* rowComponent = new juce::Component();
+
+        auto segmentLabel = std::make_unique<juce::Label>();
+        segmentLabel->setText("Segment " + juce::String(tagSegments[rowNumber].getIndex()), juce::dontSendNotification);
+        segmentLabel->setComponentID("segmentLabel");
+        segmentLabel->setColour(juce::Label::textColourId, juce::Colours::black);
+
+        auto editButton = std::make_unique<juce::TextButton>("Edit");
+        editButton->setComponentID("editButton");
+        editButton->onClick = [this, rowNumber, tagSegments]() {};
+
+        auto deleteButton = std::make_unique<juce::TextButton>("Delete");
+        deleteButton->setComponentID("deleteButton");
+        deleteButton->onClick = [this, rowNumber, tagSegments]() {};
+        deleteButton->setBounds(180, 5, 50, 20);
+        rowComponent->addAndMakeVisible(deleteButton.get());
+        rowComponent->addChildComponent(deleteButton.release());
+
+        segmentLabel->setBounds(10, 5, 100, 20);
+        editButton->setBounds(120, 5, 50, 20);
+
+        rowComponent->addAndMakeVisible(segmentLabel.get());
+        rowComponent->addAndMakeVisible(editButton.get());
+
+        rowComponent->addChildComponent(segmentLabel.release());
+        rowComponent->addChildComponent(editButton.release());
+
+        return rowComponent;
+    }
+    else
+    {
+        if (auto* segmentLabel = dynamic_cast<juce::Label*>(existingComponentToUpdate->findChildWithID("segmentLabel")))
+        {
+            segmentLabel->setText("Segment " + juce::String(tagSegments[rowNumber].getIndex()), juce::dontSendNotification);
+        }
+
+        return existingComponentToUpdate;
+    }
 }
 
 //==============================================================================

@@ -166,7 +166,7 @@ private:
 //==============================================================================
 /**
 */
-class SpaceAndSoundAudioProcessorEditor : public juce::AudioProcessorEditor, public juce::Timer
+class SpaceAndSoundAudioProcessorEditor : public juce::AudioProcessorEditor, public juce::Timer, public juce::ListBoxModel
 {
 public:
     SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor&);
@@ -181,6 +181,11 @@ public:
 
     //Function to open a window to add a new segment
     void openNewSegmentWindow();
+
+    int getNumRows() override;
+    void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
+    juce::Component* refreshComponentForRow(int rowNumber, bool isRowSelected, Component* existingComponentToUpdate) override;
+
 
 private:
     // This reference is provided as a quick way for your editor to
@@ -200,6 +205,8 @@ private:
     juce::TextButton addSegmentButton;
 
     std::unique_ptr<CustomDocumentWindow> window;
+
+    juce::ListBox segmentListBox;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };
