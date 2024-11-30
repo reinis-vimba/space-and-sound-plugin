@@ -207,6 +207,8 @@ private:
     std::unique_ptr<CustomDocumentWindow> window;
 
     juce::ListBox segmentListBox;
+
+    juce::Viewport segmentListBoxViewport;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };

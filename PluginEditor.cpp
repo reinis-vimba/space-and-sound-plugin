@@ -28,9 +28,11 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
     addSegmentButton.onClick = [this] { openNewSegmentWindow(); };
 
 	segmentTabComponent.addAndMakeVisible(segmentListBox);
+
+	segmentListBoxViewport.setViewedComponent(&segmentListBox, false);
+	segmentTabComponent.addAndMakeVisible(segmentListBoxViewport);
+
     segmentListBox.setModel(this);
-
-
     tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
     startTimer(1000); //Timer that will trigger every 1000 milliseconds
@@ -49,8 +51,12 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colours::black);
     g.setFont (15.0f);
 
+    this->segmentListBox.setColour(juce::ListBox::backgroundColourId, juce::Colours::lightgrey);
+
 
     juce::String displayText;
+
+    static int lastTagSegmentSize = -1;
 
     for (const auto& anchor : audioProcessor.getAnchorData())
     {
@@ -136,6 +142,16 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
     segmentManager.tagComboBox.setSelectedId(selectedTag, juce::dontSendNotification);
 
+    int tagSegmentSize = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
+
+    if (tagSegmentSize != lastTagSegmentSize)
+    {
+        lastTagSegmentSize = tagSegmentSize;
+        segmentListBox.setBounds(0, 150, tabbedComponent.getWidth(), tagSegmentSize * 30); // Each segment has a height of 30 
+    }
+
+    segmentManager.grid.repaint();
+    segmentListBox.updateContent();
 }
 
 void SpaceAndSoundAudioProcessorEditor::resized()
@@ -153,7 +169,18 @@ void SpaceAndSoundAudioProcessorEditor::resized()
 
     int tagSegmentSize = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
 
-    segmentListBox.setBounds(0, 150, tabbedComponent.getWidth(), tagSegmentSize * 30); // Each segment has a height of 30
+    segmentListBox.setBounds(
+        0, 
+        150, 
+        tabbedComponent.getWidth(), 
+        tagSegmentSize * 30); // Each segment has a height of 30
+
+    segmentListBoxViewport.setBounds(
+        0,
+        tabbedComponent.getHeight() / 2,
+        tabbedComponent.getWidth(),
+        tabbedComponent.getHeight() / 2
+    );
 }
 
 void SpaceAndSoundAudioProcessorEditor::timerCallback()
