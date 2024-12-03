@@ -182,6 +182,9 @@ public:
     //Function to open a window to add a new segment
     void openNewSegmentWindow();
 
+    //Function to open a window to edit a segment
+    void openEditSegmentWindow(int segmentIndex, bool isMainSegment);
+
     int getNumRows() override;
     void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
     juce::Component* refreshComponentForRow(int rowNumber, bool isRowSelected, Component* existingComponentToUpdate) override;
@@ -230,6 +233,10 @@ public:
 
     juce::Component* refreshComponentForRow(int rowNumber, bool isRowSelected, juce::Component* existingComponentToUpdate) override;
 
+    void setValues(const std::vector<Point>& points, int channelNumber, int midiNote);
+
+	void setButtonText(const juce::String& text);
+
 private:
     SpaceAndSoundAudioProcessorEditor& editor;
 
@@ -266,5 +273,9 @@ private:
     std::vector<Point> shapeVector;
 
     bool isMainSegment;
+
+    int lastMidiNoteNumber;
+
+    int lastChannelNumber;
 };
 

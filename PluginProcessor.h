@@ -118,6 +118,12 @@ public:
     bool getIsTagInside() const { return isTagInside; }
     void setTagInside(bool inside) { isTagInside = inside; }
 
+    int getOutputChannel() const { return outputChannel; }
+    void setOutputChannel(int channel) { outputChannel = channel; }
+
+    int getMidiNote() const { return midiNote; }
+    void setMidiNote(int note) { midiNote = note; }
+
     bool getIsMainSegment() const { return isMainSegment; }
     void setIsMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
 
@@ -128,6 +134,8 @@ private:
     int index = 0;
     int tagId;
     bool isTagInside;
+    int outputChannel = 0;
+    int midiNote = 0;
     bool isMainSegment = false;
     std::vector<Point> cornerCoordinates;
 };

@@ -236,6 +236,48 @@ void SpaceAndSoundAudioProcessorEditor::openNewSegmentWindow() {
     window->setVisible(true);
 }
 
+void SpaceAndSoundAudioProcessorEditor::openEditSegmentWindow(int segmentIndex, bool isMainSegment)
+{
+    if (segmentManager.tagComboBox.getSelectedId() == 0)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "No Tag Selected", "Please select a tag before editing a segment.");
+        return;
+    }
+
+    auto* editComponent = new SegmentEditorComponent(isMainSegment, *this);
+    window.reset(new CustomDocumentWindow("Edit Segment",
+        [this, segmentIndex](int newOutputChannel, int newMidiNote) {
+            segmentManager.getSegments()[segmentIndex].setOutputChannel(newOutputChannel);
+            segmentManager.getSegments()[segmentIndex].setMidiNote(newMidiNote);
+            window.reset();
+        },
+        [this]() {
+            window.reset();
+        }));
+
+    editComponent->setCoordinatesCallback([this, segmentIndex](std::vector<Point> vector, int channelNumber, int midiNote) {
+        segmentManager.getSegments()[segmentIndex].setCornerCoordinates(vector);
+        segmentManager.getSegments()[segmentIndex].setOutputChannel(channelNumber);
+        segmentManager.getSegments()[segmentIndex].setMidiNote(midiNote);
+        segmentManager.getSegments()[segmentIndex].sortListClockwise();
+        segmentManager.getSegments()[segmentIndex].getCornerCoordinates().push_back(segmentManager.getSegments()[segmentIndex].getCornerCoordinates()[0]);
+        window->setVisible(false);
+        repaint();
+        resized();
+        });
+
+
+    editComponent->setValues(segmentManager.getSegments()[segmentIndex].getCornerCoordinates(), segmentManager.getSegments()[segmentIndex].getOutputChannel(), segmentManager.getSegments()[segmentIndex].getMidiNote());
+    editComponent->setButtonText("Apply changes");
+
+    window->setUsingNativeTitleBar(true);
+    window->setContentOwned(editComponent, true);
+    window->centreWithSize(400, 300);
+    window->setVisible(true);
+}
+
+
 
 void SpaceAndSoundAudioProcessorEditor::paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected)
 {
@@ -273,7 +315,9 @@ juce::Component* SpaceAndSoundAudioProcessorEditor::refreshComponentForRow(int r
 
         auto editButton = std::make_unique<juce::TextButton>("Edit");
         editButton->setComponentID("editButton");
-        editButton->onClick = [this, rowNumber, tagSegments]() {};
+        editButton->onClick = [this, rowNumber, tagSegments]() {
+            openEditSegmentWindow(tagSegments[rowNumber].getIndex(), tagSegments[rowNumber].getIsMainSegment());
+        };
 
         auto deleteButton = std::make_unique<juce::TextButton>("Delete");
         deleteButton->setComponentID("deleteButton");
@@ -298,6 +342,14 @@ juce::Component* SpaceAndSoundAudioProcessorEditor::refreshComponentForRow(int r
         if (auto* segmentLabel = dynamic_cast<juce::Label*>(existingComponentToUpdate->findChildWithID("segmentLabel")))
         {
             segmentLabel->setText("Segment " + juce::String(tagSegments[rowNumber].getIndex()), juce::dontSendNotification);
+        }
+
+        if (auto* editButton = dynamic_cast<juce::TextButton*>(existingComponentToUpdate->findChildWithID("editButton")))
+        {
+            editButton->onClick = [this, rowNumber, tagSegments]() {
+                window.reset();
+                openEditSegmentWindow(tagSegments[rowNumber].getIndex(), tagSegments[rowNumber].getIsMainSegment());
+                };
         }
 
         return existingComponentToUpdate;
@@ -436,3 +488,24 @@ juce::Component* SegmentEditorComponent::refreshComponentForRow(int rowNumber, b
         return existingComponentToUpdate;
     }
 };
+
+void SegmentEditorComponent::setValues(const std::vector<Point>& points, int channelNumber, int midiNote)
+{
+    std::vector<Point> pointsWithoutLoop = points;
+    if (!pointsWithoutLoop.empty())
+    {
+        pointsWithoutLoop.pop_back();
+    }
+    shapeVector = pointsWithoutLoop;
+    channelNumberInput.setText(juce::String(channelNumber), juce::dontSendNotification);
+    midiNoteInput.setText(juce::String(midiNote), juce::dontSendNotification);
+    addedPointsListBox.updateContent();
+
+    lastMidiNoteNumber = midiNote;
+    lastChannelNumber = channelNumber;
+}
+
+void SegmentEditorComponent::setButtonText(const juce::String& text)
+{
+    addButton.setButtonText(text);
+}
