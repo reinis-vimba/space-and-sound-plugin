@@ -140,8 +140,10 @@ public:
         return tagSegments;
     };
 
-	std::vector<Segment> getSegments() { return segments; }
-	void setSegments(std::vector<Segment> newSegments) { segments = newSegments; }
+	//std::vector<Segment> getSegments() { return segments; }
+	//void setSegments(std::vector<Segment> newSegments) { segments = newSegments; }
+	//void setSegment(Segment newSegment, int index) { segments[index] = newSegment; }
+	//Segment getSegment(int index) { return segments[index]; }   
 
 	void addSegment(Segment newSegment) { segments.push_back(newSegment); }
 
@@ -156,9 +158,9 @@ public:
 
     Segment mainSegment = Segment(1, {});
 
-private:
-
 	std::vector<Segment> segments;
+
+private:
 
     std::vector<Point> tags;
 
@@ -184,6 +186,8 @@ public:
 
     //Function to open a window to edit a segment
     void openEditSegmentWindow(int segmentIndex, bool isMainSegment);
+
+    void deleteSegment(int segmentIndex);
 
     int getNumRows() override;
     void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
@@ -236,6 +240,10 @@ public:
     void setValues(const std::vector<Point>& points, int channelNumber, int midiNote);
 
 	void setButtonText(const juce::String& text);
+
+    void setNoteNumber(int newNoteNumber);
+
+    void setChannelNumber(int newChannelNumber);
 
 private:
     SpaceAndSoundAudioProcessorEditor& editor;
