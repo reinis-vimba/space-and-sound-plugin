@@ -193,6 +193,8 @@ public:
     void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
     juce::Component* refreshComponentForRow(int rowNumber, bool isRowSelected, Component* existingComponentToUpdate) override;
 
+	SegmentManager& getSegmentManager() { return segmentManager; }   
+
 
 private:
     // This reference is provided as a quick way for your editor to
@@ -240,6 +242,16 @@ public:
     void setValues(const std::vector<Point>& points, int channelNumber, int midiNote);
 
 	void setButtonText(const juce::String& text);
+
+    bool validateMidiInput(juce::TextEditor& midiNoteInput);
+
+    bool validateChannelInput(juce::TextEditor& channelNumberInput);
+
+    bool validateXCoordinateInput(juce::TextEditor& xCoordinateInput);
+
+    bool validateYCoordinateInput(juce::TextEditor& yCoordinateInput);
+
+    bool validatePoint(std::vector<Point> points, Point point);
 
     void setNoteNumber(int newNoteNumber);
 

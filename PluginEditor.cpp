@@ -477,18 +477,44 @@ void SegmentEditorComponent::paintListBoxItem(int rowNumber, juce::Graphics& g, 
 
 void SegmentEditorComponent::addSegment()
 {
+    if (shapeVector.empty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "A shape must have at least one point.");
+        return;
+    }
+
+    if (!validateMidiInput(midiNoteInput) || !validateChannelInput(channelNumberInput))
+    {
+        return;
+    }
+
+    setNoteNumber(midiNoteInput.getText().getIntValue());
+
+    setChannelNumber(channelNumberInput.getText().getIntValue());
+
     if (coordinatesCallback)
     {
+        // Call the callback function with the shape vector, channel number, and midi note
         coordinatesCallback(shapeVector, channelNumberInput.getText().getIntValue(), midiNoteInput.getText().getIntValue());
     }
 }
 
 void SegmentEditorComponent::addPoint()
 {
+    if (!validateXCoordinateInput(xCoordinateInput) || !validateYCoordinateInput(yCoordinateInput))
+    {
+        return;
+    }
 
     float x = xCoordinateInput.getText().getFloatValue();
     float y = yCoordinateInput.getText().getFloatValue();
     Point point = Point(x, y);
+
+    if (!validatePoint(shapeVector, point))
+    {
+        return;
+    }
 
     shapeVector.push_back(point);
     addedPointsListBox.updateContent();
@@ -570,4 +596,147 @@ void SegmentEditorComponent::setChannelNumber(int newChannelNumber)
     int currentChannel = channelNumberInput.getText().getIntValue();
 
     channelNumberInput.setText(juce::String(newChannelNumber), juce::dontSendNotification);
+}
+
+bool SegmentEditorComponent::validateMidiInput(juce::TextEditor& midiNoteInput)
+{
+    if (midiNoteInput.getText().isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "MIDI Note must be provided.");
+        return false;
+    }
+
+    if (!midiNoteInput.getText().containsOnly("0123456789"))
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "MIDI Note must be a valid integer.");
+        return false;
+    }
+
+    int midiNoteValue = midiNoteInput.getText().getIntValue();
+    if (midiNoteValue < 0 || midiNoteValue > 127)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "MIDI Note must be between 0 and 127.");
+        return false;
+    }
+
+    return true;
+}
+
+bool SegmentEditorComponent::validateChannelInput(juce::TextEditor& channelNumberInput) {
+
+    if (channelNumberInput.getText().isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Channel number must be provided.");
+        return false;
+    }
+
+    if (!channelNumberInput.getText().containsOnly("0123456789"))
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Channel number must be a valid integer.");
+        return false;
+    }
+
+    int channelNumberValue = channelNumberInput.getText().getIntValue();
+
+    if (channelNumberValue < 0 || channelNumberValue > 16)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Output Channel must be between 1 and 16.");
+        return false;
+    }
+
+    return true;
+}
+
+bool SegmentEditorComponent::validateXCoordinateInput(juce::TextEditor& xCoordinateInput)
+{
+    if (xCoordinateInput.getText().isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "X coordinate must be provided.");
+        return false;
+    }
+    if (!xCoordinateInput.getText().containsOnly("0123456789"))
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "X coordinate must be a valid integer.");
+        return false;
+    }
+
+    float x = xCoordinateInput.getText().getFloatValue();
+    float maxX = 0.0f;
+
+    // Get the maximum X value from the main segment's corner coordinates
+    for (const auto& point : editor.getSegmentManager().mainSegment.getCornerCoordinates())
+    {
+        if (point.x > maxX)
+        {
+            maxX = point.x;
+        }
+    }
+
+    if (x > maxX)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "X coordinate must not be greater than " + juce::String(maxX) + ".");
+        return false;
+    }
+
+    return true;
+}
+
+bool SegmentEditorComponent::validateYCoordinateInput(juce::TextEditor& yCoordinateInput)
+{
+    if (yCoordinateInput.getText().isEmpty())
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Y coordinate must be provided.");
+        return false;
+    }
+    if (!yCoordinateInput.getText().containsOnly("0123456789"))
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Y coordinate must be a valid integer.");
+        return false;
+    }
+
+    float y = yCoordinateInput.getText().getFloatValue();
+    float maxY = 0.0f;
+
+    // Get the maximum X value from the main segment's corner coordinates
+    for (const auto& point : editor.getSegmentManager().mainSegment.getCornerCoordinates())
+    {
+        if (point.x > maxY)
+        {
+            maxY = point.x;
+        }
+    }
+
+    if (y > maxY)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "Invalid Input", "Y coordinate must not be greater than " + juce::String(maxY) + ".");
+        return false;
+    }
+
+    return true;
+}
+
+bool SegmentEditorComponent::validatePoint(std::vector<Point> points, Point point)
+{
+    for (const auto& existingPoint : points)
+    {
+        if (existingPoint.x == point.x && existingPoint.y == point.y)
+        {
+            juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+                "Duplicate Point", "This point already exists in the shape.");
+            return false;
+        }
+    }
+    return true;
 }
