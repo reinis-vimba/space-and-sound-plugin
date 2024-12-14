@@ -144,6 +144,29 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
     int tagSegmentSize = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
 
+    if (segmentManager.segments.size() != 0 && selectedTag > 0)
+    {
+        auto seg = segmentManager.GetTagSegments(selectedTag);
+        if (seg.size() != 0)
+        {
+            for (int i = 0; i < seg.size(); i++) {
+
+                //bool is = model.isPointInsidePolygon(model.tags[selectedTag - 1], seg[i]);
+
+                bool is = seg[i].isPointInsideSegment(segmentManager.getTags()[selectedTag - 1]);
+                seg[i].setTagInside(is);
+            }
+
+            for (int i = 0; i < seg.size(); i++) {
+                if (seg[i].getIsTagInside()) {
+                    juce::Logger::writeToLog(juce::String(selectedTag) + " is inside " + juce::String(i));
+
+                }
+            }
+
+        }
+    }
+
     if (tagSegmentSize != lastTagSegmentSize)
     {
         lastTagSegmentSize = tagSegmentSize;

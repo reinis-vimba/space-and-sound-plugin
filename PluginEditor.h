@@ -9,20 +9,13 @@ class CustomDocumentWindow : public juce::DocumentWindow
 public:
     CustomDocumentWindow(const juce::String& name, std::function<void(int, int)> onCloseCallback, std::function<void()> onWindowClosed)
         : juce::DocumentWindow(name, juce::Colours::lightgrey, juce::DocumentWindow::allButtons),
-        //customComponent(onCloseCallback),
         onWindowClosed(onWindowClosed)
     {
         setUsingNativeTitleBar(true);
         setResizable(true, true);
-        //setContentNonOwned(&customComponent, true);
         centreWithSize(getWidth(), getHeight());
         setVisible(true);
     }
-
-    //void setValues(int outputChannel, int midiNote)
-    //{
-    //    //customComponent.setValues(outputChannel, midiNote);
-    //}
 
     void closeButtonPressed() override
     {
@@ -31,7 +24,6 @@ public:
     }
 
 private:
-    //CustomComponent customComponent;
     std::function<void()> onWindowClosed;
 };
 

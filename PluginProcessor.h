@@ -63,8 +63,6 @@ private:
     std::chrono::steady_clock::time_point lastAlertTime; //Timestamp of the last alert
 };
 
-
-
 //Struct to hold coordinates of a point
 struct Point {
     float x, y;
@@ -107,6 +105,22 @@ public:
         double dx = point.x - referencePoint.x;
         double dy = point.y - referencePoint.y;
         return atan2(dy, dx);
+    }
+
+    //Check if the point is inside the segment
+    bool isPointInsideSegment(Point point) {
+        int n = this->getCornerCoordinates().size();
+        bool inside = false;
+
+        for (int i = 0, j = n - 1; i < n; j = i++) {
+            auto& p1 = this->getCornerCoordinates()[i];
+            auto& p2 = this->getCornerCoordinates()[j];
+
+            bool intersect = ((p1.y > point.y) != (p2.y > point.y)) &&
+                (point.x < (p2.x - p1.x) * (point.y - p1.y) / (p2.y - p1.y) + p1.x);
+            if (intersect) inside = !inside;
+        }
+        return inside;
     }
 
     int getIndex() const { return index; }
