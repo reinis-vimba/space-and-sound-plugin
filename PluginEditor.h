@@ -132,17 +132,35 @@ public:
         return tagSegments;
     };
 
-	//std::vector<Segment> getSegments() { return segments; }
-	//void setSegments(std::vector<Segment> newSegments) { segments = newSegments; }
-	//void setSegment(Segment newSegment, int index) { segments[index] = newSegment; }
-	//Segment getSegment(int index) { return segments[index]; }   
+	std::vector<Segment> getSegments() { 
+        return segments; 
+    }
+	void setSegments(std::vector<Segment> newSegments) { 
+        segments = newSegments; 
+    }
+	void setSegment(Segment newSegment, int index) { 
+        segments[index] = newSegment; 
+    }
+	Segment getSegment(int index) { 
+        return segments[index]; 
+    }   
 
-	void addSegment(Segment newSegment) { segments.push_back(newSegment); }
+	void addSegment(Segment newSegment) { 
+        segments.push_back(newSegment); 
+    }
 
-	std::vector<Point> getTags() { return tags; }
-	void setTags(std::vector<Point> newTags) { tags = newTags; }
-	void clearTags() { tags.clear(); }
-    void addTag(Point newTag) { tags.push_back(newTag); }
+	std::vector<Point> getTags() { 
+        return tags; 
+    }
+	void setTags(std::vector<Point> newTags) { 
+        tags = newTags; 
+    }
+	void clearTags() { 
+        tags.clear(); 
+    }
+    void addTag(Point newTag) { 
+        tags.push_back(newTag); 
+    }
 
     Grid grid{*this};
 
@@ -163,7 +181,7 @@ private:
 class SpaceAndSoundAudioProcessorEditor : public juce::AudioProcessorEditor, public juce::Timer, public juce::ListBoxModel
 {
 public:
-    SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor&);
+    SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor&, juce::MidiOutput*);
     ~SpaceAndSoundAudioProcessorEditor() override;
 
     //==============================================================================
@@ -185,8 +203,13 @@ public:
     void paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected) override;
     juce::Component* refreshComponentForRow(int rowNumber, bool isRowSelected, Component* existingComponentToUpdate) override;
 
-	SegmentManager& getSegmentManager() { return segmentManager; }   
+    std::set<std::pair<int, int>> getActiveNotes();
 
+    void setActiveNotes(std::set<std::pair<int, int>> activeNotes);
+
+    SpaceAndSoundAudioProcessor& getProcessor() const;
+
+	SegmentManager& getSegmentManager();
 
 private:
     // This reference is provided as a quick way for your editor to
@@ -210,6 +233,11 @@ private:
     juce::ListBox segmentListBox;
 
     juce::Viewport segmentListBoxViewport;
+
+    //List of active notes
+    std::set<std::pair<int, int>> activeNotes;
+
+    juce::MidiOutput* midiOutput;
     
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessorEditor)
 };

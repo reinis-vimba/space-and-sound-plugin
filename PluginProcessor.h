@@ -7,18 +7,31 @@
 struct AnchorData
 {
     juce::String shortID;
+
     juce::String role;
+
     juce::String longID;
+
     juce::int32 cellSize;
+
     juce::String hwVersion;
+
     juce::String swVersion;
+
     juce::String modelString;
+
     double coordX;
+
     double coordY;
+
     double coordZ;
+
     juce::int64 lastConnectionEstablished;
+
     juce::int64 lastConnectionLost;
+
     juce::int32 connectionStatus;
+
 
     //Map JSON data to AnchorData object
     static AnchorData fromJson(juce::var json);
@@ -26,21 +39,37 @@ struct AnchorData
 
 //Data structure to hold information about a tag
 struct TagData {
+
     juce::String tagID;
+
     juce::String alias;
+
     juce::String positioningMode;
+
     juce::String fixedHeight;
+
     juce::String highUpdateInterval;
+
     juce::String lowUpdateInterval;
+
     bool useDynamicUpdate;
+
     juce::String currentRate;
+
     juce::int64 lastSeen;
+
     juce::int32 current;
+
     juce::int32 connectionStatus;
+
     juce::String battery;
+
     double coordX;
+
     double coordY;
+
     double coordZ;
+
 
     //Map JSON data to TagData object
     static TagData fromJson(juce::var json);
@@ -61,6 +90,29 @@ public:
 private:
     juce::String getResultText(const juce::URL& url);
     std::chrono::steady_clock::time_point lastAlertTime; //Timestamp of the last alert
+};
+
+//Class to manage MIDI
+class MidiManager
+{
+public:
+    MidiManager();
+    ~MidiManager();
+
+    // Method to open a MIDI device by its ID
+    bool openMidiDevice(int deviceId);
+    // Method to close the currently opened MIDI device
+    void closeMidiDevice();
+    // Method to send MIDI messages
+    void sendMidiMessages(const juce::MidiBuffer& midiMessages);
+    // Method to get the MIDI message collector
+    juce::MidiMessageCollector& getMidiMessageCollector() noexcept;
+    // Method to get the MIDI output
+    juce::MidiOutput* getMidiOutput() const;
+
+private:
+    std::unique_ptr<juce::MidiOutput> midiOutput = nullptr;
+    juce::MidiMessageCollector midiMessageCollector;
 };
 
 //Struct to hold coordinates of a point
@@ -123,32 +175,60 @@ public:
         return inside;
     }
 
-    int getIndex() const { return index; }
-    void setIndex(int idx) { index = idx; }
+    int getIndex() const { 
+        return index; 
+    }
+    void setIndex(int idx) { 
+        index = idx; 
+    }
 
-    int getTagId() const { return tagId; }
-    void setTagId(int id) { tagId = id; }
+    int getTagId() const { 
+        return tagId; 
+    }
+    void setTagId(int id) { 
+        tagId = id; 
+    }
 
-    bool getIsTagInside() const { return isTagInside; }
-    void setTagInside(bool inside) { isTagInside = inside; }
+    bool getIsTagInside() const { 
+        return isTagInside; 
+    }
+    void setTagInside(bool inside) { 
+        isTagInside = inside; 
+    }
 
-    int getOutputChannel() const { return outputChannel; }
-    void setOutputChannel(int channel) { outputChannel = channel; }
+    int getOutputChannel() const { 
+        return outputChannel; 
+    }
+    void setOutputChannel(int channel) { 
+        outputChannel = channel; 
+    }
 
-    int getMidiNote() const { return midiNote; }
-    void setMidiNote(int note) { midiNote = note; }
+    int getMidiNote() const { 
+        return midiNote; 
+    }
+    void setMidiNote(int note) { 
+        midiNote = note; 
+    }
 
-    bool getIsMainSegment() const { return isMainSegment; }
-    void setIsMainSegment(bool newIsMainSegment) { isMainSegment = newIsMainSegment; }
+    bool getIsMainSegment() const {
+         return isMainSegment;
+    }
+    void setIsMainSegment(bool newIsMainSegment) { 
+        isMainSegment = newIsMainSegment; 
+    }
 
-    std::vector<Point>& getCornerCoordinates() { return cornerCoordinates; }
-    void setCornerCoordinates(const std::vector<Point>& coordinates) { cornerCoordinates = coordinates; }
+    std::vector<Point>& getCornerCoordinates() { 
+        return cornerCoordinates; 
+    }
+    void setCornerCoordinates(const std::vector<Point>& coordinates) {
+         cornerCoordinates = coordinates; 
+    }
 
 private:
     int index = 0;
     int tagId;
     bool isTagInside;
-    int outputChannel = 0;
+    int outputChannel = 0; //Set to 0 if the segment should play any MIDI note
     int midiNote = 0;
     bool isMainSegment = false;
     std::vector<Point> cornerCoordinates;
@@ -208,12 +288,20 @@ public:
 	std::vector<TagData> getTagData();  
 	void setTagData(std::vector<TagData> tags);
 
+    juce::CriticalSection& getDataMutex();
+
     ServerManager serverManager;
+
+    MidiManager midiManager;
 
 private:
 
+    
 	std::vector<AnchorData> anchors;
 	std::vector<TagData> tags;  
+
+    //Data mutex to lock the data
+    juce::CriticalSection dataMutex;
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SpaceAndSoundAudioProcessor)

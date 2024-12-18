@@ -81,6 +81,7 @@ SpaceAndSoundAudioProcessor::SpaceAndSoundAudioProcessor()
 
 SpaceAndSoundAudioProcessor::~SpaceAndSoundAudioProcessor()
 {
+    midiManager.closeMidiDevice();
 }
 
 //==============================================================================
@@ -151,8 +152,11 @@ void SpaceAndSoundAudioProcessor::prepareToPlay (double sampleRate, int samplesP
     // Use this method as the place to do any pre-playback
     // initialisation that you need..
 
+    midiManager.getMidiMessageCollector().reset(sampleRate);
 
-	startTimer(1000); //Timer that will trigger every 1000 milliseconds
+    midiManager.openMidiDevice(1);
+
+	startTimer(100); //Timer that will trigger every 1000 milliseconds
 }
 
 
@@ -217,9 +221,10 @@ void SpaceAndSoundAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer
     for (int channel = 0; channel < totalNumInputChannels; ++channel)
     {
         auto* channelData = buffer.getWritePointer (channel);
-
-        // ..do something to the data...
     }
+
+    midiManager.getMidiMessageCollector().removeNextBlockOfMessages(midiMessages, buffer.getNumSamples());
+    midiManager.sendMidiMessages(midiMessages);
 }
 
 //==============================================================================
@@ -230,7 +235,7 @@ bool SpaceAndSoundAudioProcessor::hasEditor() const
 
 juce::AudioProcessorEditor* SpaceAndSoundAudioProcessor::createEditor()
 {
-    return new SpaceAndSoundAudioProcessorEditor (*this);
+    return new SpaceAndSoundAudioProcessorEditor (*this, midiManager.getMidiOutput());
 }
 
 //==============================================================================
@@ -269,6 +274,7 @@ std::vector<AnchorData> SpaceAndSoundAudioProcessor::getAnchorData()
 
 void SpaceAndSoundAudioProcessor::setAnchorData(std::vector<AnchorData> neweAnchors)
 {
+    juce::ScopedLock lock(dataMutex);
 	this->anchors = neweAnchors;
 }
 
@@ -286,9 +292,14 @@ std::vector<TagData> SpaceAndSoundAudioProcessor::getTagData()
 
 void SpaceAndSoundAudioProcessor::setTagData(std::vector<TagData> newTags)
 {
+    juce::ScopedLock lock(dataMutex);
 	this->tags = newTags;
 }
 
+juce::CriticalSection& SpaceAndSoundAudioProcessor::getDataMutex()
+{
+    return dataMutex;
+}
 
 std::chrono::steady_clock::time_point lastAlertTime = std::chrono::steady_clock::now();
 
@@ -343,40 +354,116 @@ void SpaceAndSoundAudioProcessor::fetchDataFromServer()
 
 AnchorData AnchorData::fromJson(juce::var json)
 {
+
 	AnchorData anchor;
+
 	anchor.shortID = json["shortID"].toString();
+
 	anchor.role = json["role"].toString();
+
 	anchor.longID = json["longID"].toString();
+
 	anchor.cellSize = json["cellSize"];
+
 	anchor.hwVersion = json["hwVersion"].toString();
+
 	anchor.swVersion = json["swVersion"].toString();
+
 	anchor.modelString = json["modelString"].toString();
+
 	anchor.coordX = json["coordX"];
+
 	anchor.coordY = json["coordY"];
+
 	anchor.coordZ = json["coordZ"];
+
 	anchor.lastConnectionEstablished = json["lastConnectionEstablished"];
+
 	anchor.lastConnectionLost = json["lastConnectionLost"];
+
 	anchor.connectionStatus = json["connectionStatus"];
+
 	return anchor;
 }
 
 TagData TagData::fromJson(juce::var json)
 {
 	TagData tag;
+
 	tag.tagID = json["tagID"].toString();
+
 	tag.alias = json["alias"].toString();
+
 	tag.positioningMode = json["positioningMode"].toString();
+
 	tag.fixedHeight = json["fixedHeight"].toString();
+
 	tag.highUpdateInterval = json["highUpdateInterval"].toString();
+
 	tag.lowUpdateInterval = json["lowUpdateInterval"].toString();
+
 	tag.useDynamicUpdate = json["useDynamicUpdate"];
+
 	tag.currentRate = json["currentRate"].toString();
+
 	tag.lastSeen = json["lastSeen"];
+
 	tag.current = json["current"];
+
 	tag.connectionStatus = json["connectionStatus"];
+
 	tag.battery = json["battery"].toString();
+
 	tag.coordX = json["coordX"];
+
 	tag.coordY = json["coordY"];
+
 	tag.coordZ = json["coordZ"];
+
 	return tag;
+}
+
+MidiManager::MidiManager() {}
+
+MidiManager::~MidiManager()
+{
+    closeMidiDevice();
+}
+
+bool MidiManager::openMidiDevice(int deviceId)
+{
+    midiOutput = juce::MidiOutput::openDevice(deviceId);
+    if (midiOutput == nullptr)
+    {
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::WarningIcon,
+            "MIDI Device Error",
+            "Failed to open MIDI device");
+        return false;
+    }
+    return true;
+}
+
+void MidiManager::closeMidiDevice()
+{
+    if (midiOutput)
+    {
+        midiOutput.reset();
+    }
+}
+
+void MidiManager::sendMidiMessages(const juce::MidiBuffer& midiMessages)
+{
+    if (midiOutput)
+    {
+        midiOutput->sendBlockOfMessagesNow(midiMessages);
+    }
+}
+
+juce::MidiMessageCollector& MidiManager::getMidiMessageCollector() noexcept
+{
+    return midiMessageCollector;
+}
+
+juce::MidiOutput* MidiManager::getMidiOutput() const {
+    return midiOutput.get();
 }

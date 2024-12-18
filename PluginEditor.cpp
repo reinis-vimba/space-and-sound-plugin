@@ -5,8 +5,8 @@
 
 
 //==============================================================================
-SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor& p)
-	: AudioProcessorEditor(&p), audioProcessor(p), tabbedComponent(juce::TabbedButtonBar::TabsAtTop)
+SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSoundAudioProcessor& p, juce::MidiOutput* midiOut)
+	: AudioProcessorEditor(&p), audioProcessor(p), midiOutput(midiOut), tabbedComponent(juce::TabbedButtonBar::TabsAtTop)
 {
     // Make sure that before the constructor has finished, you've set the
     // editor's size to whatever you need it to be.
@@ -18,6 +18,7 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 	dataViewport.setViewedComponent(&dataLabel, false);
 
 	tabbedComponent.addTab("Data", juce::Colours::lightgrey, &dataViewport, true);
+    tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 	addAndMakeVisible(tabbedComponent);
 
 	segmentTabComponent.addAndMakeVisible(segmentManager.tagComboBox);
@@ -25,7 +26,9 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 
     segmentTabComponent.addAndMakeVisible(addSegmentButton);
 	addSegmentButton.setButtonText("Add Segment");
-    addSegmentButton.onClick = [this] { openNewSegmentWindow(); };
+    addSegmentButton.onClick = [this] { 
+        openNewSegmentWindow(); 
+    };
 
 	segmentTabComponent.addAndMakeVisible(segmentListBox);
 
@@ -33,13 +36,13 @@ SpaceAndSoundAudioProcessorEditor::SpaceAndSoundAudioProcessorEditor (SpaceAndSo
 	segmentTabComponent.addAndMakeVisible(segmentListBoxViewport);
 
     segmentListBox.setModel(this);
-    tabbedComponent.addTab("Segments", juce::Colours::lightgrey, &segmentTabComponent, true);
 
-    startTimer(1000); //Timer that will trigger every 1000 milliseconds
+    startTimer(100); //Timer that will trigger every 100 milliseconds
 }
 
 SpaceAndSoundAudioProcessorEditor::~SpaceAndSoundAudioProcessorEditor()
 {
+	stopTimer();
 }
 
 //==============================================================================
@@ -58,37 +61,59 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
     static int lastTagSegmentSize = -1;
 
-    for (const auto& anchor : audioProcessor.getAnchorData())
+    if (audioProcessor.getAnchorData().size() != 0)
     {
-        displayText << "ID: " << anchor.shortID << "\n"
-            << "Role: " << anchor.role << "\n"
-            << "Long ID: " << anchor.longID << "\n"
-            << "Cell Size: " << anchor.cellSize << "\n"
-            << "HW Version: " << anchor.hwVersion << "\n"
-            << "SW Version: " << anchor.swVersion << "\n"
-            << "Model: " << anchor.modelString << "\n"
-            << "Coordinates: (" << anchor.coordX << ", " << anchor.coordY << ", " << anchor.coordZ << ")\n"
-            << "Last Connection Established: " << anchor.lastConnectionEstablished << "\n"
-            << "Last Connection Lost: " << anchor.lastConnectionLost << "\n"
-            << "Connection Status: " << anchor.connectionStatus << "\n\n";
+
+        for (const auto& anchor : audioProcessor.getAnchorData())
+        {
+            displayText << "ID: " << anchor.shortID << "\n"
+                << "Role: " << anchor.role << "\n"
+                << "Long ID: " << anchor.longID << "\n"
+                << "Cell Size: " << anchor.cellSize << "\n"
+                << "HW Version: " << anchor.hwVersion << "\n"
+                << "SW Version: " << anchor.swVersion << "\n"
+                << "Model: " << anchor.modelString << "\n"
+                << "Coordinates: (" << anchor.coordX << ", " << anchor.coordY << ", " << anchor.coordZ << ")\n"
+                << "Last Connection Established: " << anchor.lastConnectionEstablished << "\n"
+                << "Last Connection Lost: " << anchor.lastConnectionLost << "\n"
+                << "Connection Status: " << anchor.connectionStatus << "\n\n";
+        }
+    }
+    else {
+        displayText << "No anchor data available\n\n";
     }
 
-	for (const auto& tag : audioProcessor.getTagData())
-	{
-        displayText << "ID: " << tag.tagID << "\n"
-            << "Alias: " << tag.alias << "\n"
-            << "Positioning Mode: " << tag.positioningMode << "\n"
-            << "Fixed Height: " << tag.fixedHeight << "\n"
-            << "High Update Interval: " << tag.highUpdateInterval << "\n"
-            << "Low Update Interval: " << tag.lowUpdateInterval << "\n"
-            << "Use Dynamic Update: " << juce::int32(tag.useDynamicUpdate) << "\n"
-			<< "Current Rate: " << tag.currentRate << "\n"
-			<< "Last Seen: " << tag.lastSeen << "\n"
-			<< "Current: " << tag.current << "\n"
-			<< "Connection Status: " << tag.connectionStatus << "\n"
-			<< "Battery: " << tag.battery << "\n"
-			<< "Coordinates: (" << tag.coordX << ", " << tag.coordY << ", " << tag.coordZ << ")\n\n";
-	}
+    if (audioProcessor.getTagData().size() != 0)
+    {
+
+        for (const auto& tag : audioProcessor.getTagData())
+        {
+            displayText << "Tag ID: " << tag.tagID << "\n"
+                << "Alias: " << tag.alias << "\n"
+                << "Positioning Mode: " << tag.positioningMode << "\n"
+                << "Fixed Height: " << tag.fixedHeight << "\n"
+                << "High Update Interval: " << tag.highUpdateInterval << "\n"
+                << "Low Update Interval: " << tag.lowUpdateInterval << "\n"
+                << "Current Rate: " << tag.currentRate << "\n"
+                << "Last Seen: " << tag.lastSeen << "\n"
+                << "Current: " << tag.current << "\n"
+                << "Connection Status: " << tag.connectionStatus << "\n"
+                << "Battery: " << tag.battery << "\n"
+                << "Coordinates: (" << tag.coordX << ", " << tag.coordY << ", " << tag.coordZ << ")\n\n";
+        }
+    }
+    else {
+        displayText << "No tag data available\n\n";
+    }
+
+    if (midiOutput)
+    {
+        displayText << "MIDI Device: " << midiOutput->getName() << "\n";
+    }
+    else
+    {
+        displayText << "MIDI Device: Not opened\n";
+    }
 
 
 	dataLabel.setText(displayText, juce::dontSendNotification);
@@ -98,6 +123,7 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
 
     std::vector<AnchorData> anchors = audioProcessor.getAnchorData();
 
+    //Create the main segment
     if (segmentManager.mainSegment.getCornerCoordinates().size() == 0) {
         if (anchors.size() > 0) {
             for (int i = 0; i < anchors.size(); i++) {
@@ -106,34 +132,39 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
                 }
             }
             segmentManager.mainSegment.sortListClockwise();
+
+            //Add first value twice to draw full shape
             segmentManager.mainSegment.getCornerCoordinates().push_back(segmentManager.mainSegment.getCornerCoordinates()[0]);
+
             segmentManager.mainSegment.setIsMainSegment(true);
+
         }
     }
 
     auto selectedTag = segmentManager.tagComboBox.getSelectedId();
 
     segmentManager.tagComboBox.clear();
-    //segmentManager.tags.clear();
+
     segmentManager.clearTags();
 
     std::vector<TagData> tags = audioProcessor.getTagData();
 
+
+    //Add main segment to tags
     if (tags.size() > 0) {
         for (int i = 1; i <= tags.size(); i++) {
+
             segmentManager.tagComboBox.addItem(juce::String("Tag ") + juce::String(i), i);
+
             segmentManager.addTag(Point(tags[i - 1].coordX, tags[i - 1].coordY));
 
             if (segmentManager.segments.size() < tags.size())
             {
 
-				//segmentManager.addSegment(segmentManager.getMainSegment());
-				//segmentManager.segments.push_back(segmentManager.mainSegment);
-
                 segmentManager.mainSegment.setIsMainSegment(i);
+
                 segmentManager.mainSegment.setTagId(i);
 
-                //segmentManager.segments.push_back(segmentManager.mainSegment);
 				segmentManager.addSegment(segmentManager.mainSegment);
             }
         }
@@ -151,17 +182,39 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
         {
             for (int i = 0; i < seg.size(); i++) {
 
-                //bool is = model.isPointInsidePolygon(model.tags[selectedTag - 1], seg[i]);
-
                 bool is = seg[i].isPointInsideSegment(segmentManager.getTags()[selectedTag - 1]);
                 seg[i].setTagInside(is);
             }
 
             for (int i = 0; i < seg.size(); i++) {
+                if (seg[i].getOutputChannel() != 0)
+                {
+                    auto note = std::make_pair(seg[i].getOutputChannel(), seg[i].getMidiNote());
+
+                    if (seg[i].getIsTagInside()) {
+                        if (activeNotes.find(note) == activeNotes.end()) {
+                            auto message = juce::MidiMessage::noteOn(seg[i].getOutputChannel(), seg[i].getMidiNote(), (juce::uint8)100);
+                            message.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001 - 0.0);
+                            audioProcessor.midiManager.getMidiMessageCollector().addMessageToQueue(message);
+                            activeNotes.insert(note);
+                        }
+                    }
+                    else {
+                        if (activeNotes.find(note) != activeNotes.end()) {
+                            auto message = juce::MidiMessage::noteOff(seg[i].getOutputChannel(), seg[i].getMidiNote(), (juce::uint8)100);
+                            message.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001 - 0.0);
+                            audioProcessor.midiManager.getMidiMessageCollector().addMessageToQueue(message);
+                            activeNotes.erase(note);
+                        }
+                    }
+
+                }
+
                 if (seg[i].getIsTagInside()) {
                     juce::Logger::writeToLog(juce::String(selectedTag) + " is inside " + juce::String(i));
 
                 }
+
             }
 
         }
@@ -170,7 +223,10 @@ void SpaceAndSoundAudioProcessorEditor::paint (juce::Graphics& g)
     if (tagSegmentSize != lastTagSegmentSize)
     {
         lastTagSegmentSize = tagSegmentSize;
-        segmentListBox.setBounds(0, 150, tabbedComponent.getWidth(), tagSegmentSize * 30); // Each segment has a height of 30 
+        segmentListBox.setBounds(0, 
+            150, 
+            tabbedComponent.getWidth(), 
+            tagSegmentSize * 30); // Each segment has a height of 30 
     }
 
     segmentManager.grid.repaint();
@@ -182,13 +238,29 @@ void SpaceAndSoundAudioProcessorEditor::resized()
     // This is generally where you'll want to lay out the positions of any
     // subcomponents in your editor..
 
-    tabbedComponent.setBounds(10, 10, getWidth() - 20, getHeight() - 20);
+    tabbedComponent.setBounds(
+        10, 
+        10, 
+        getWidth() - 20, 
+        getHeight() - 20);
 
-    segmentManager.grid.setBounds(0, 0, tabbedComponent.getWidth() / 2, tabbedComponent.getHeight() / 2);
+    segmentManager.grid.setBounds(
+        0,
+        0, 
+        tabbedComponent.getWidth() / 2, 
+        tabbedComponent.getHeight() / 2);
 
-	segmentManager.tagComboBox.setBounds(200, 10, getWidth() - 250, 20);
+	segmentManager.tagComboBox.setBounds(
+        200, 
+        10, 
+        getWidth() - 250, 
+        20);
 
-    addSegmentButton.setBounds(200, 40, getWidth() - 250, 20);
+    addSegmentButton.setBounds(
+        200, 
+        40, 
+        getWidth() - 250, 
+        20);
 
     int tagSegmentSize = segmentManager.GetTagSegments(segmentManager.tagComboBox.getSelectedId()).size();
 
@@ -303,8 +375,6 @@ void SpaceAndSoundAudioProcessorEditor::openEditSegmentWindow(int segmentIndex, 
     window->setVisible(true);
 }
 
-
-
 void SpaceAndSoundAudioProcessorEditor::paintListBoxItem(int rowNumber, juce::Graphics& g, int width, int height, bool rowIsSelected)
 {
     if (rowIsSelected) {
@@ -395,9 +465,44 @@ juce::Component* SpaceAndSoundAudioProcessorEditor::refreshComponentForRow(int r
     }
 }
 
+std::set<std::pair<int, int>> SpaceAndSoundAudioProcessorEditor::getActiveNotes()
+{
+    return activeNotes;
+}
+
+SpaceAndSoundAudioProcessor& SpaceAndSoundAudioProcessorEditor::getProcessor() const
+{
+    return audioProcessor;
+}
+
+SegmentManager& SpaceAndSoundAudioProcessorEditor::getSegmentManager()
+{
+    return segmentManager;
+}
+
+void SpaceAndSoundAudioProcessorEditor::setActiveNotes(std::set<std::pair<int, int>> activeNotes)
+{
+    this->activeNotes = activeNotes;
+}
+
 void SpaceAndSoundAudioProcessorEditor::deleteSegment(int segmentIndex)
 {
 
+    // Handle active notes associated with the segment being deleted
+    auto& segmentToDelete = segmentManager.segments[segmentIndex];
+    if (segmentToDelete.getOutputChannel() != 0) {
+        std::pair<int, int> notePair = std::make_pair(segmentToDelete.getOutputChannel(), segmentToDelete.getMidiNote());
+
+        if (activeNotes.find(notePair) != activeNotes.end()) 
+        {
+            auto message = juce::MidiMessage::noteOff(segmentToDelete.getOutputChannel(), segmentToDelete.getMidiNote(), (juce::uint8)100);
+            message.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001 - 0.0);
+            audioProcessor.midiManager.getMidiMessageCollector().addMessageToQueue(message);
+            activeNotes.erase(notePair);
+        }
+    }
+
+	// Remove the segment from the list
     segmentManager.segments.erase(segmentManager.segments.begin() + segmentIndex);
 
     // Update the segment list
@@ -469,7 +574,11 @@ void SegmentEditorComponent::resized()
         addButton.setBounds(10, 100, 120, 30);
     }
 
-    addedPointsListBox.setBounds(140, 10, getWidth() - 150, getHeight() - 20);
+    addedPointsListBox.setBounds(
+        140, 
+        10, 
+        getWidth() - 150, 
+        getHeight() - 20);
 }
 
 int SegmentEditorComponent::getNumRows()
@@ -609,7 +718,24 @@ void SegmentEditorComponent::setButtonText(const juce::String& text)
 
 void SegmentEditorComponent::setNoteNumber(int newNoteNumber)
 {
+    int currentChannel = channelNumberInput.getText().getIntValue();
     int currentNote = midiNoteInput.getText().getIntValue();
+
+    std::pair<int, int> notePair = std::make_pair(lastChannelNumber, lastMidiNoteNumber);
+
+    std::set<std::pair<int, int>> activeNotes = editor.getActiveNotes();
+
+    SpaceAndSoundAudioProcessor& audioProcessor = editor.getProcessor();
+
+
+    if ((activeNotes.find(notePair) != activeNotes.end()) && lastMidiNoteNumber != currentNote)
+    {
+        auto message = juce::MidiMessage::noteOff(currentChannel, currentNote, (juce::uint8)100);
+        message.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001 - 0.0);
+        audioProcessor.midiManager.getMidiMessageCollector().addMessageToQueue(message);
+        activeNotes.erase(notePair);
+        editor.setActiveNotes(activeNotes);
+    }
 
     midiNoteInput.setText(juce::String(newNoteNumber), juce::dontSendNotification);
 }
